@@ -53,7 +53,10 @@ async def test_setup(hass: HomeAssistant, api: FakeApi) -> None:
     # Checked with one read-only request, then the entry's first refresh
     assert api.requests[0].query["skip"] == "0"
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.dmytro_delivered_parcels_in_kyiv_1").state == "1"
+    assert (
+        hass.states.get("sensor.ukrposhta_dmytro_delivered_parcels_in_kyiv_1").state
+        == "1"
+    )
 
 
 @pytest.mark.parametrize(

@@ -26,6 +26,17 @@ def _unique_id(coordinator: UkrposhtaCoordinator, key: str) -> str:
     return f"{coordinator.client.token.account_id}_{key}"
 
 
+def device_name(title: str) -> str:
+    """The entry's name with the carrier, unless it has it.
+
+    Entity IDs start with it: without the carrier a Nova Poshta entry with the
+    same name takes them first ("Incoming parcels in transit", "Last update").
+    """
+    if any(x in title.casefold() for x in ("ukrposhta", "укрпошта")):
+        return title
+    return f"Ukrposhta {title}"
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: UkrposhtaConfigEntry,
@@ -70,7 +81,7 @@ class UkrposhtaSensor(CoordinatorEntity[UkrposhtaCoordinator], SensorEntity):
         self._attr_unique_id = _unique_id(coordinator, key)
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.client.token.account_id)},
-            name=coordinator.config_entry.title,
+            name=device_name(coordinator.config_entry.title),
             manufacturer="Ukrposhta",
             entry_type=DeviceEntryType.SERVICE,
         )

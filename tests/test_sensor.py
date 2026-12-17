@@ -24,6 +24,7 @@ from custom_components.ukrposhta.const import DOMAIN, UPDATE_INTERVAL
 from custom_components.ukrposhta.diagnostics import (
     async_get_config_entry_diagnostics,
 )
+from custom_components.ukrposhta.sensor import device_name
 
 from . import (
     ACCOUNT_ID,
@@ -63,7 +64,9 @@ async def test_ready_parcels_per_branch(hass: HomeAssistant, api: FakeApi) -> No
     assert state.attributes["parcels"] == ["AA000000002UA"]
     assert state.attributes["postcode"] == "01001"
     assert state.attributes["address"] == "вул. Хрещатик, 1"
-    assert state.attributes["friendly_name"] == "Dmytro Delivered parcels in Kyiv 1"
+    assert state.attributes["friendly_name"] == (
+        "Ukrposhta Dmytro Delivered parcels in Kyiv 1"
+    )
     [details] = state.attributes["details"]
     assert details["number"] == "AA000000002UA"
     assert details["status_code"] == "21700"
@@ -73,7 +76,7 @@ async def test_ready_parcels_per_branch(hass: HomeAssistant, api: FakeApi) -> No
     assert entity.unique_id == f"{ACCOUNT_ID}_1001"
     device = dr.async_get(hass).async_get(entity.device_id)
     assert device.identifiers == {(DOMAIN, ACCOUNT_ID)}
-    assert device.name == "Dmytro"
+    assert device.name == "Ukrposhta Dmytro"
     assert sorted(hass.states.async_entity_ids("sensor")) == [
         KYIV_SENSOR,
         IN_TRANSIT_SENSOR,
@@ -99,7 +102,9 @@ async def test_in_transit(
     assert state.state == "1"
     assert state.attributes["parcels"] == ["AA000000001UA"]
     assert state.attributes["details"][0]["status_code"] == "60501"
-    assert state.attributes["friendly_name"] == "Dmytro Incoming parcels in transit"
+    assert state.attributes["friendly_name"] == (
+        "Ukrposhta Dmytro Incoming parcels in transit"
+    )
     assert state.attributes["icon"] == "mdi:truck-delivery"
     unique_id = er.async_get(hass).async_get(IN_TRANSIT_SENSOR).unique_id
     assert unique_id == f"{ACCOUNT_ID}_incoming_parcels_in_transit"
@@ -333,3 +338,16 @@ async def test_nothing_secret_logged(
     assert diagnostics["ready"] == 1
     for secret in (TOKEN, CLIENT_ID, ACCOUNT_ID, "AA000000002UA"):
         assert secret not in str(diagnostics)
+
+
+@pytest.mark.parametrize(
+    ("title", "name"),
+    [
+        ("Dmytro", "Ukrposhta Dmytro"),
+        ("Ukrposhta", "Ukrposhta"),
+        ("Укрпошта Мама", "Укрпошта Мама"),
+        ("Dmytro's ukrposhta", "Dmytro's ukrposhta"),
+    ],
+)
+def test_device_name(title: str, name: str) -> None:
+    assert device_name(title) == name

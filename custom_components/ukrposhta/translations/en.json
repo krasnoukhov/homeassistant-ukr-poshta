@@ -9,7 +9,7 @@
           "client_id": "A_CLIENT_ID"
         },
         "data_description": {
-          "name": "The account's device name, e.g. the person's name. Sensor names start with it."
+          "name": "Whose account this is, e.g. Dmytro. Sensor names start with Ukrposhta and this name."
         }
       },
       "reauth_confirm": {

@@ -5,18 +5,20 @@ and the ones still on their way.
 
 ## Highlights
 
-- One entry per account, so every person in the household can have their own.
+- One entry per account, so every person in the household can have their own. Name it
+  after the person: the device becomes "Ukrposhta Dmytro", so entity IDs don't clash
+  with a Nova Poshta entry of the same name.
 - A sensor per branch with parcels to pick up, for example
-  `sensor.dmytro_delivered_parcels_in_kyiv_1`. Its state is the number of
+  `sensor.ukrposhta_dmytro_delivered_parcels_in_kyiv_1`. Its state is the number of
   parcels there; the `parcels` attribute lists their barcodes, `postcode` and `address`
   tell the branch.
-- `sensor.dmytro_incoming_parcels_in_transit` counts the parcels on their way to you,
-  whichever branch or door they go to. With branches picked in **Configure**, only the
-  ones going there count.
+- `sensor.ukrposhta_dmytro_incoming_parcels_in_transit` counts the parcels on their way
+  to you, whichever branch or door they go to. With branches picked in **Configure**,
+  only the ones going there count.
 - Both kinds have a `details` attribute: per parcel its number, status and status code,
   when it was created and last updated, the sender and where from, the branch it goes
   to, its type, declared value and what's left to pay. It isn't kept in history.
-- `sensor.dmytro_last_update` tells when Ukrposhta last answered.
+- `sensor.ukrposhta_dmytro_last_update` tells when Ukrposhta last answered.
 - A `ukrposhta_parcel_status` event fires when a parcel's status changes or a new one
   shows up. Its data is the parcel's `details`, plus `entry_id`, `direction`
   (`incoming` or `sent`) and `previous_status_code`. Statuses are remembered across
