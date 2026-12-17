@@ -6,19 +6,19 @@ and the ones still on their way.
 ## Highlights
 
 - One entry per account, so every person in the household can have their own. Name it
-  after the person: the device becomes "Ukrposhta Dmytro", so entity IDs don't clash
-  with a Nova Poshta entry of the same name.
+  after the person: the device becomes "Ukrposhta Dmytro" and entity IDs start with
+  `ukr_poshta_dmytro_`, so they don't clash with a Nova Poshta entry of the same name.
 - A sensor per branch with parcels to pick up, named by place and postcode, for example
-  `sensor.ukrposhta_dmytro_delivered_parcels_in_kyiv_01001`. Its state is the number of
+  `sensor.ukr_poshta_dmytro_delivered_parcels_in_kyiv_01001`. Its state is the number of
   parcels there; the `parcels` attribute lists their barcodes, `postcode` and `address`
   tell the branch.
-- `sensor.ukrposhta_dmytro_incoming_parcels_in_transit` counts the parcels on their way
+- `sensor.ukr_poshta_dmytro_incoming_parcels_in_transit` counts the parcels on their way
   to you, whichever branch or door they go to. With branches picked in **Configure**,
   only the ones going there count.
 - Both kinds have a `details` attribute: per parcel its number, status and status code,
   when it was created and last updated, the sender and where from, the branch it goes
   to, its type, declared value and what's left to pay. It isn't kept in history.
-- `sensor.ukrposhta_dmytro_last_update` tells when Ukrposhta last answered.
+- `sensor.ukr_poshta_dmytro_last_update` tells when Ukrposhta last answered.
 - A `ukr_poshta_parcel_status` event fires when a parcel's status changes or a new one
   shows up. Its data is the parcel's `details`, plus `entry_id`, `direction`
   (`incoming` or `sent`) and `previous_status_code`. Statuses are remembered across
@@ -65,11 +65,11 @@ parcels by number under `ukrposhta`.
 an entry over to a new domain. Set it up again with the same token:
 
 1. Delete the Ukrposhta entry under **Settings → Devices & services**, before updating.
-   This frees its entity IDs, so the new entry gets the same ones.
 2. Update in HACS and restart Home Assistant.
 3. Add **Ukrposhta** again with the same `flutter.A_JWT` and `flutter.A_CLIENT_ID`, and
    pick the branches under **Configure** if you had.
-4. Change automations from `ukrposhta_parcel_status` to `ukr_poshta_parcel_status`.
+4. Entity IDs now start with `ukr_poshta_` instead of `ukrposhta_`, and the event is
+   `ukr_poshta_parcel_status`: update dashboards and automations.
 
 ## Setup
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import re
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -16,10 +17,13 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import slugify
 
 from .const import DOMAIN
 from .coordinator import UkrposhtaConfigEntry, UkrposhtaCoordinator
 from .parcels import Branch, Parcel
+
+CARRIER = re.compile("ukrposhta|укрпошта", re.IGNORECASE)
 
 
 def _unique_id(coordinator: UkrposhtaCoordinator, key: str) -> str:
@@ -29,12 +33,16 @@ def _unique_id(coordinator: UkrposhtaCoordinator, key: str) -> str:
 def device_name(title: str) -> str:
     """The entry's name with the carrier, unless it has it.
 
-    Entity IDs start with it: without the carrier a Nova Poshta entry with the
-    same name takes them first ("Incoming parcels in transit", "Last update").
+    Without the carrier, "Dmytro Last update" reads like Nova Poshta's.
     """
-    if any(x in title.casefold() for x in ("ukrposhta", "укрпошта")):
+    if CARRIER.search(title):
         return title
     return f"Ukrposhta {title}"
+
+
+def object_id(title: str, name: str) -> str:
+    """The entity's ID spells the carrier as the domain does: ukr_poshta_dmytro_…"""
+    return slugify(f"{DOMAIN} {CARRIER.sub(' ', title)} {name}")
 
 
 async def async_setup_entry(
@@ -76,9 +84,12 @@ class UkrposhtaSensor(CoordinatorEntity[UkrposhtaCoordinator], SensorEntity):
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator: UkrposhtaCoordinator, key: str) -> None:
+    def __init__(self, coordinator: UkrposhtaCoordinator, key: str, name: str) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = _unique_id(coordinator, key)
+        self._attr_name = name
+        # Only suggests it: a registered entity keeps its ID
+        self.entity_id = f"sensor.{object_id(coordinator.config_entry.title, name)}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.client.token.account_id)},
             name=device_name(coordinator.config_entry.title),
@@ -116,9 +127,8 @@ class DeliveredParcelsSensor(ParcelsSensor):
     _attr_icon = "mdi:package-down"
 
     def __init__(self, coordinator: UkrposhtaCoordinator, branch: Branch) -> None:
-        super().__init__(coordinator, branch.id)
+        super().__init__(coordinator, branch.id, f"Delivered parcels in {branch.title}")
         self._branch_id = branch.id
-        self._attr_name = f"Delivered parcels in {branch.title}"
 
     @property
     def _parcels(self) -> list[Parcel]:
@@ -147,10 +157,11 @@ class InTransitSensor(ParcelsSensor):
     """Incoming parcels on their way, 0 rather than unavailable."""
 
     _attr_icon = "mdi:truck-delivery"
-    _attr_name = "Incoming parcels in transit"
 
     def __init__(self, coordinator: UkrposhtaCoordinator) -> None:
-        super().__init__(coordinator, "incoming_parcels_in_transit")
+        super().__init__(
+            coordinator, "incoming_parcels_in_transit", "Incoming parcels in transit"
+        )
 
     @property
     def _parcels(self) -> list[Parcel]:
@@ -166,10 +177,9 @@ class LastUpdateSensor(UkrposhtaSensor):
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_name = "Last update"
 
     def __init__(self, coordinator: UkrposhtaCoordinator) -> None:
-        super().__init__(coordinator, "last_update")
+        super().__init__(coordinator, "last_update", "Last update")
 
     @property
     def available(self) -> bool:

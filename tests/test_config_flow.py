@@ -54,7 +54,9 @@ async def test_setup(hass: HomeAssistant, api: FakeApi) -> None:
     assert api.requests[0].query["skip"] == "0"
     await hass.async_block_till_done()
     assert (
-        hass.states.get("sensor.ukrposhta_dmytro_delivered_parcels_in_kyiv_01001").state
+        hass.states.get(
+            "sensor.ukr_poshta_dmytro_delivered_parcels_in_kyiv_01001"
+        ).state
         == "1"
     )
 

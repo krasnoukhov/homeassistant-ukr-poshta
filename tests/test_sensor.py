@@ -24,7 +24,7 @@ from custom_components.ukr_poshta.const import DOMAIN, UPDATE_INTERVAL
 from custom_components.ukr_poshta.diagnostics import (
     async_get_config_entry_diagnostics,
 )
-from custom_components.ukr_poshta.sensor import device_name
+from custom_components.ukr_poshta.sensor import device_name, object_id
 
 from . import (
     ACCOUNT_ID,
@@ -351,3 +351,16 @@ async def test_nothing_secret_logged(
 )
 def test_device_name(title: str, name: str) -> None:
     assert device_name(title) == name
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("Dmytro", "ukr_poshta_dmytro_last_update"),
+        ("Ukrposhta", "ukr_poshta_last_update"),
+        ("Укрпошта Мама", "ukr_poshta_mama_last_update"),
+        ("Dmytro's ukrposhta", "ukr_poshta_dmytro_s_last_update"),
+    ],
+)
+def test_object_id(title: str, expected: str) -> None:
+    assert object_id(title, "Last update") == expected
