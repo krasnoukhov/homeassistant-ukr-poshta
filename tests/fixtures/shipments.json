@@ -1,0 +1,623 @@
+[
+  {
+    "_id": {
+      "$oid": "000000000000000000000001"
+    },
+    "ownerType": "recipient",
+    "barcode": "AA000000001UA",
+    "api2ClientId": "",
+    "api2CounterpartyId": "",
+    "apiClientId": null,
+    "apiCounterpartyId": "",
+    "clientCode": null,
+    "clientCrmId": null,
+    "clientEmail": null,
+    "clientTel": "x",
+    "counterpartyCode": "",
+    "isArch": false,
+    "isDelete": false,
+    "isDraft": false,
+    "isPin": false,
+    "name": "",
+    "shipment_data": {
+      "_id": {
+        "$oid": "000000000000000000000065"
+      },
+      "externalId": null,
+      "barcode": "AA000000001UA",
+      "date": "2026-01-01 00:00:00",
+      "createDate": "2026-01-01 00:00:00",
+      "createdAt": {
+        "$date": "2026-01-01T00:00:00.000Z"
+      },
+      "changeDate": "2026-01-01 00:00:00",
+      "last_status": {
+        "_csharpnull": true
+      },
+      "exec_status": {
+        "id": "11111111111",
+        "code": "60501",
+        "name": "Приймання в країні подачі - очікує надходження в Україну"
+      },
+      "comments": null,
+      "type": "INTERNATIONAL",
+      "typeName": "Дрібний пакет",
+      "packageType": "SMALL_BAG",
+      "deliveryRegion": null,
+      "deliveryRegionName": null,
+      "deliveryType": "1",
+      "deliveryTypeName": "До відділення",
+      "senderPostCode": "11111",
+      "senderCityTypeName": null,
+      "senderCityName": "x",
+      "senderCountryName": "x",
+      "senderCountryCode": "x",
+      "senderCountryId": "111",
+      "senderTypeName": "x",
+      "senderTypeId": 0,
+      "senderCode": null,
+      "senderApiId": null,
+      "senderCounterpartyCode": null,
+      "senderCounterpartyApiId": null,
+      "senderAddress": "x",
+      "senderName": "x",
+      "senderContact": null,
+      "senderContactTel": null,
+      "senderContactEmail": null,
+      "senderCrmId": null,
+      "send_exec_subdiv": {
+        "id": "11111111111",
+        "ext_id": "111111",
+        "name": "x",
+        "name_short": "x",
+        "address": "x",
+        "longitude": null,
+        "latitude": null
+      },
+      "senderDate": null,
+      "recipientPostCode": "01001",
+      "recipientCityTypeName": null,
+      "recipientCityName": "x",
+      "recipientMailbox": null,
+      "recipientCountryName": "x",
+      "recipientCountryCode": "x",
+      "recipientCountryId": "111",
+      "recipientTypeName": null,
+      "recipientTypeId": null,
+      "recipientCode": null,
+      "recipientAddress": "x",
+      "recipientAddressId": null,
+      "recipientName": "x",
+      "recipientApiId": null,
+      "recipientContact": null,
+      "recipientContactTel": "111111111111",
+      "recipientContactEmail": null,
+      "recipientCrmId": null,
+      "recip_exec_subdiv": {
+        "id": "10001",
+        "ext_id": "1001",
+        "name": "Відділення поштового зв'язку № 1 м. Київ",
+        "name_short": "Київ 1",
+        "address": "вул. Хрещатик, 1",
+        "longitude": null,
+        "latitude": null
+      },
+      "planDateDelivery": null,
+      "currentStatusEventId": "60500",
+      "currentStatusEventName": "Приймання в країні подачі - очікує надходження в Україну",
+      "seats": [
+        {
+          "id": "11111111111",
+          "barcode": "AA000000001UA",
+          "weight": "111",
+          "length": "1",
+          "width": null,
+          "height": null,
+          "create_date": "2026-01-01 00:00:00",
+          "change_date": null,
+          "goodsGroupId": "x",
+          "goodsGroupName": "x"
+        }
+      ],
+      "paymentType": null,
+      "paySumTotal": "1",
+      "paySumTotalSender": "1",
+      "paySumTotalRecipient": "1",
+      "paySendingSum": "1",
+      "payPaymentSum": "1",
+      "payPaymentSendingSum": "1",
+      "senderPay": {
+        "paySendingSum": "1",
+        "payPaymentSum": null,
+        "payPaymentSendingSum": "1"
+      },
+      "recipientPay": {
+        "paySendingSum": null,
+        "payPaymentSum": "1",
+        "payPaymentSendingSum": null,
+        "returnSum": "1",
+        "recipientReturnSum": null,
+        "payCustomsDuty": "1",
+        "commission": {
+          "total": "1",
+          "paySellerCommission": "1",
+          "payBuyerCommission": "1"
+        }
+      },
+      "returnDeliveryPrice": null,
+      "sellerCommission": null,
+      "buyerCommission": null,
+      "payerNameCode": "1",
+      "payerName": "x",
+      "payDesc": "x",
+      "payStatus": null,
+      "payStatusName": null,
+      "declaredPrice": "1",
+      "props": [
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1111"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "11"
+        },
+        {
+          "Name": "x",
+          "Value": "x"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "11"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "x"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        }
+      ],
+      "importInfo": {
+        "source": "x",
+        "date": "2026-01-01 00:00:00",
+        "type": "SHIPMENT",
+        "action": "x"
+      },
+      "returnAfterStorageDays": null,
+      "paidByRecipient": false,
+      "postPayPaidByRecipient": false,
+      "deliveryPricePaid": false,
+      "postPayPaid": false,
+      "postPayDeliveryPricePaid": false,
+      "entrustedPersonName": null,
+      "entrustedPersonPhone": null,
+      "entrustedStatus": null,
+      "paidStatusRecipient": false,
+      "paidStatusRecipientStatus": "x",
+      "paidStatusSender": true,
+      "transferPostPayToCard": false,
+      "transferPostPayToBankAccount": false,
+      "cc": null,
+      "personalHandling": false,
+      "cod": null,
+      "isReturnOrRedirectionPresent": false,
+      "isInternationalMMPO": false,
+      "status": {
+        "name": "Очікує прибуття до України",
+        "category": "inTransit"
+      }
+    },
+    "entrust": null,
+    "shipmentManagmentTest": {
+      "extensionStoragePeriod": {
+        "MaxDays": null,
+        "IsAllowed": false,
+        "ErrorMessage": "x"
+      },
+      "recipientChange": {
+        "IsAllowed": false,
+        "ErrorMessage": "x"
+      },
+      "return": {
+        "IsAllowed": false,
+        "ErrorMessage": "x"
+      },
+      "moneyTransferChange": {
+        "DeclaredPrice": null,
+        "IsAllowed": false,
+        "ErrorMessage": "x"
+      },
+      "redirection": {
+        "AllowAddress": false,
+        "AllowPostoffice": true,
+        "ForbiddenDepartmentTypes": [
+          "x",
+          "x"
+        ],
+        "IsAllowed": true,
+        "ErrorMessage": null
+      },
+      "entrusted": {
+        "IsAllowed": true,
+        "ErrorMessage": null
+      },
+      "paymentTicket": {
+        "IsAllowed": false,
+        "ErrorMessage": "x"
+      }
+    }
+  },
+  {
+    "_id": {
+      "$oid": "000000000000000000000002"
+    },
+    "ownerType": "recipient",
+    "barcode": "AA000000002UA",
+    "api2ClientId": "",
+    "api2CounterpartyId": "",
+    "apiClientId": null,
+    "apiCounterpartyId": "",
+    "clientCode": null,
+    "clientCrmId": null,
+    "clientEmail": null,
+    "clientTel": "x",
+    "counterpartyCode": "",
+    "isArch": false,
+    "isDelete": false,
+    "isDraft": false,
+    "isPin": false,
+    "name": "",
+    "shipment_data": {
+      "_id": {
+        "$oid": "000000000000000000000066"
+      },
+      "externalId": null,
+      "barcode": "AA000000002UA",
+      "date": "2026-01-01 00:00:00",
+      "createDate": "2026-01-01 00:00:00",
+      "createdAt": {
+        "$date": "2026-01-01T00:00:00.000Z"
+      },
+      "changeDate": "2026-01-01 00:00:00",
+      "last_status": {
+        "_csharpnull": true
+      },
+      "exec_status": {
+        "id": "11",
+        "code": "21700",
+        "name": "Надходження до ВПЗ"
+      },
+      "comments": null,
+      "type": "INTERNATIONAL",
+      "typeName": "Дрібний пакет",
+      "packageType": "SMALL_BAG",
+      "deliveryRegion": null,
+      "deliveryRegionName": null,
+      "deliveryType": null,
+      "deliveryTypeName": null,
+      "senderPostCode": "11111",
+      "senderCityTypeName": null,
+      "senderCityName": "x",
+      "senderCountryName": "x",
+      "senderCountryCode": "x",
+      "senderCountryId": "111",
+      "senderTypeName": "x",
+      "senderTypeId": 0,
+      "senderCode": null,
+      "senderApiId": null,
+      "senderCounterpartyCode": null,
+      "senderCounterpartyApiId": null,
+      "senderAddress": "x",
+      "senderName": "x",
+      "senderContact": null,
+      "senderContactTel": null,
+      "senderContactEmail": null,
+      "senderCrmId": null,
+      "send_exec_subdiv": {
+        "id": "11111111111",
+        "ext_id": "111111",
+        "name": "x",
+        "name_short": "x",
+        "address": "x",
+        "longitude": null,
+        "latitude": null
+      },
+      "senderDate": null,
+      "recipientPostCode": "01001",
+      "recipientCityTypeName": null,
+      "recipientCityName": "x",
+      "recipientMailbox": null,
+      "recipientCountryName": "x",
+      "recipientCountryCode": "x",
+      "recipientCountryId": "111",
+      "recipientTypeName": null,
+      "recipientTypeId": null,
+      "recipientCode": null,
+      "recipientAddress": "x",
+      "recipientAddressId": null,
+      "recipientName": "x",
+      "recipientApiId": null,
+      "recipientContact": null,
+      "recipientContactTel": "111111111111",
+      "recipientContactEmail": null,
+      "recipientCrmId": null,
+      "recip_exec_subdiv": {
+        "id": "10001",
+        "ext_id": "1001",
+        "name": "Відділення поштового зв'язку № 1 м. Київ",
+        "name_short": "Київ 1",
+        "address": "вул. Хрещатик, 1",
+        "longitude": null,
+        "latitude": null
+      },
+      "planDateDelivery": "2026-01-01 00:00:00",
+      "currentStatusEventId": "21700",
+      "currentStatusEventName": "Надходження до ВПЗ",
+      "seats": [
+        {
+          "id": "11111111111",
+          "barcode": "AA000000002UA",
+          "weight": "111",
+          "length": "1",
+          "width": null,
+          "height": null,
+          "create_date": "2026-01-01 00:00:00",
+          "change_date": "2026-01-01 00:00:00",
+          "goodsGroupId": "x",
+          "goodsGroupName": "x"
+        }
+      ],
+      "paymentType": null,
+      "paySumTotal": "1",
+      "paySumTotalSender": "1",
+      "paySumTotalRecipient": "1",
+      "paySendingSum": "1",
+      "payPaymentSum": "1",
+      "payPaymentSendingSum": "1",
+      "senderPay": {
+        "paySendingSum": "1",
+        "payPaymentSum": null,
+        "payPaymentSendingSum": "1"
+      },
+      "recipientPay": {
+        "paySendingSum": null,
+        "payPaymentSum": "1",
+        "payPaymentSendingSum": null,
+        "returnSum": "1",
+        "recipientReturnSum": null,
+        "payCustomsDuty": "1",
+        "commission": {
+          "total": "1",
+          "paySellerCommission": "1",
+          "payBuyerCommission": "1"
+        }
+      },
+      "returnDeliveryPrice": null,
+      "sellerCommission": null,
+      "buyerCommission": null,
+      "payerNameCode": "1",
+      "payerName": "x",
+      "payDesc": "x",
+      "payStatus": null,
+      "payStatusName": null,
+      "declaredPrice": "1",
+      "props": [
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "11111"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "11"
+        },
+        {
+          "Name": "x",
+          "Value": "x"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1111111111"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "x"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        },
+        {
+          "Name": "x",
+          "Value": "1"
+        }
+      ],
+      "importInfo": {
+        "source": "x",
+        "date": "2026-01-01 00:00:00",
+        "type": "SHIPMENT",
+        "action": "x"
+      },
+      "returnAfterStorageDays": null,
+      "paidByRecipient": false,
+      "postPayPaidByRecipient": false,
+      "deliveryPricePaid": false,
+      "postPayPaid": false,
+      "postPayDeliveryPricePaid": false,
+      "entrustedPersonName": null,
+      "entrustedPersonPhone": null,
+      "entrustedStatus": null,
+      "paidStatusRecipient": false,
+      "paidStatusRecipientStatus": "x",
+      "paidStatusSender": true,
+      "transferPostPayToCard": false,
+      "transferPostPayToBankAccount": false,
+      "cc": null,
+      "personalHandling": false,
+      "cod": null,
+      "isReturnOrRedirectionPresent": false,
+      "isInternationalMMPO": true,
+      "status": {
+        "name": "Прибуло у відділення",
+        "category": "arrivedToOffice"
+      }
+    },
+    "entrust": null,
+    "shipmentManagmentTest": {
+      "extensionStoragePeriod": {
+        "MaxDays": null,
+        "IsAllowed": false,
+        "ErrorMessage": "x"
+      },
+      "recipientChange": {
+        "IsAllowed": false,
+        "ErrorMessage": "x"
+      },
+      "return": {
+        "IsAllowed": false,
+        "ErrorMessage": "x"
+      },
+      "moneyTransferChange": {
+        "DeclaredPrice": null,
+        "IsAllowed": false,
+        "ErrorMessage": "x"
+      },
+      "redirection": {
+        "AllowAddress": false,
+        "AllowPostoffice": true,
+        "ForbiddenDepartmentTypes": [],
+        "IsAllowed": true,
+        "ErrorMessage": null
+      },
+      "entrusted": {
+        "IsAllowed": true,
+        "ErrorMessage": null
+      },
+      "paymentTicket": {
+        "IsAllowed": false,
+        "ErrorMessage": "x"
+      }
+    }
+  }
+]

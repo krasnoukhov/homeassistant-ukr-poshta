@@ -1,0 +1,60 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "1. Увійдіть на [my.ukrposhta.ua]({login_url}) за номером телефону та SMS-кодом.\n2. Відкрийте інструменти розробника в браузері → **Application** → **Local storage** → `https://my.ukrposhta.ua`.\n3. Скопіюйте сюди значення `flutter.A_JWT` та `flutter.A_CLIENT_ID`.\n\nНе `flutter.A_REF_JWT`. Пароль не потрібен. Токен діє приблизно рік; коли він закінчиться, Home Assistant попросить новий.",
+        "data": {
+          "name": "Назва",
+          "access_token": "A_JWT",
+          "client_id": "A_CLIENT_ID"
+        },
+        "data_description": {
+          "name": "Назва пристрою акаунта, наприклад ім'я людини. З неї починаються назви сенсорів."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Увійдіть в Укрпошту знову",
+        "description": "Укрпошта більше не приймає токен **{name}**.\n\n1. Увійдіть на [my.ukrposhta.ua]({login_url}) за номером телефону та SMS-кодом.\n2. Відкрийте інструменти розробника в браузері → **Application** → **Local storage** → `https://my.ukrposhta.ua`.\n3. Скопіюйте сюди значення `flutter.A_JWT` та `flutter.A_CLIENT_ID`.",
+        "data": {
+          "access_token": "A_JWT",
+          "client_id": "A_CLIENT_ID"
+        }
+      }
+    },
+    "error": {
+      "invalid_token": "Це не токен A_JWT.",
+      "refresh_token": "Це A_REF_JWT. Скопіюйте A_JWT.",
+      "token_expired": "Термін дії токена минув. Увійдіть знову, щоб отримати новий.",
+      "invalid_auth": "Укрпошта не прийняла токен.",
+      "cannot_connect": "Не вдалося з'єднатися з Укрпоштою.",
+      "server_error": "Укрпошта відповіла помилкою сервера. Перевірте A_CLIENT_ID або спробуйте пізніше.",
+      "api_error": "Укрпошта відхилила запит. Спробуйте пізніше.",
+      "unknown": "Неочікувана помилка."
+    },
+    "abort": {
+      "already_configured": "Цей акаунт Укрпошти вже налаштовано.",
+      "reauth_successful": "Вхід оновлено.",
+      "wrong_account": "Цей токен належить іншому акаунту Укрпошти."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Відділення",
+        "description": "Виберіть відділення, для яких потрібні сенсори; нічого не вибрано — усі. Сенсор прибраного відділення лишається, але стає недоступним.",
+        "data": {
+          "branches": "Відділення"
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "Інтеграцію не завантажено. Спершу виправте її налаштування."
+    }
+  },
+  "issues": {
+    "reauth_required": {
+      "title": "Увійдіть в Укрпошту знову для {name}",
+      "description": "Укрпошта більше не приймає токен **{name}**, тож посилки не оновлюються.\n\nУвійдіть на [my.ukrposhta.ua]({login_url}) за номером телефону та SMS-кодом, потім відкрийте **Налаштування → Пристрої та служби → Ukrposhta**, виберіть **Переналаштувати** і вставте нові `flutter.A_JWT` та `flutter.A_CLIENT_ID` з local storage браузера."
+    }
+  }
+}

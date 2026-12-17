@@ -1,0 +1,60 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "1. Sign in at [my.ukrposhta.ua]({login_url}) with your phone number and the SMS code.\n2. Open the browser's developer tools → **Application** → **Local storage** → `https://my.ukrposhta.ua`.\n3. Copy the values of `flutter.A_JWT` and `flutter.A_CLIENT_ID` here.\n\nNot `flutter.A_REF_JWT`. Your password isn't needed. The token lasts about a year; Home Assistant asks for a new one when it expires.",
+        "data": {
+          "name": "Name",
+          "access_token": "A_JWT",
+          "client_id": "A_CLIENT_ID"
+        },
+        "data_description": {
+          "name": "The account's device name, e.g. the person's name. Sensor names start with it."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in to Ukrposhta again",
+        "description": "Ukrposhta no longer accepts the token of **{name}**.\n\n1. Sign in at [my.ukrposhta.ua]({login_url}) with your phone number and the SMS code.\n2. Open the browser's developer tools → **Application** → **Local storage** → `https://my.ukrposhta.ua`.\n3. Copy the values of `flutter.A_JWT` and `flutter.A_CLIENT_ID` here.",
+        "data": {
+          "access_token": "A_JWT",
+          "client_id": "A_CLIENT_ID"
+        }
+      }
+    },
+    "error": {
+      "invalid_token": "This isn't an A_JWT token.",
+      "refresh_token": "This is A_REF_JWT. Copy A_JWT instead.",
+      "token_expired": "This token has expired. Sign in again for a new one.",
+      "invalid_auth": "Ukrposhta rejected the token.",
+      "cannot_connect": "Failed to connect to Ukrposhta.",
+      "server_error": "Ukrposhta answered with a server error. Check A_CLIENT_ID, or try again later.",
+      "api_error": "Ukrposhta refused the request. Try again later.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This Ukrposhta account is already set up.",
+      "reauth_successful": "Signed in again.",
+      "wrong_account": "This token belongs to another Ukrposhta account."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Branches",
+        "description": "Pick the branches to have sensors for; pick none for all of them. A sensor of a branch you remove stays, unavailable.",
+        "data": {
+          "branches": "Branches"
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "The integration isn't loaded. Fix its setup first."
+    }
+  },
+  "issues": {
+    "reauth_required": {
+      "title": "Sign in to Ukrposhta again for {name}",
+      "description": "Ukrposhta no longer accepts the token of **{name}**, so its parcels aren't updated.\n\nSign in at [my.ukrposhta.ua]({login_url}) with your phone number and the SMS code, then open **Settings → Devices & services → Ukrposhta**, choose **Reconfigure** and paste the new `flutter.A_JWT` and `flutter.A_CLIENT_ID` from the browser's local storage."
+    }
+  }
+}

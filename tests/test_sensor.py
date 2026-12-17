@@ -1,0 +1,255 @@
+"""Tests for the branch sensors and the coordinator behind them."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+import logging
+
+import aiohttp
+from freezegun.api import FrozenDateTimeFactory
+import pytest
+from pytest_homeassistant.common import async_fire_time_changed
+
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
+
+from custom_components.ukrposhta.const import DOMAIN, UPDATE_INTERVAL
+from custom_components.ukrposhta.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
+
+from . import (
+    ACCOUNT_ID,
+    CLIENT_ID,
+    IN_TRANSIT,
+    KYIV_SENSOR,
+    ODESA_5,
+    ODESA_SENSOR,
+    READY,
+    TOKEN,
+    make_token,
+    setup_entry,
+    shipment,
+)
+from .conftest import FakeApi
+
+
+async def _poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    freezer.tick(UPDATE_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+def _issue(hass: HomeAssistant, entry) -> ir.IssueEntry | None:
+    return ir.async_get(hass).async_get_issue(DOMAIN, f"reauth_{entry.entry_id}")
+
+
+async def test_ready_parcels_per_branch(hass: HomeAssistant, api: FakeApi) -> None:
+    """The fixture account: Київ 1 has one ready, the other is in transit."""
+    await setup_entry(hass)
+
+    state = hass.states.get(KYIV_SENSOR)
+    assert state.state == "1"
+    assert state.attributes["parcels"] == ["AA000000002UA"]
+    assert state.attributes["postcode"] == "01001"
+    assert state.attributes["address"] == "вул. Хрещатик, 1"
+    assert state.attributes["friendly_name"] == "Dmytro Delivered parcels in Kyiv 1"
+
+    entity = er.async_get(hass).async_get(KYIV_SENSOR)
+    assert entity.unique_id == f"{ACCOUNT_ID}_1001"
+    device = dr.async_get(hass).async_get(entity.device_id)
+    assert device.identifiers == {(DOMAIN, ACCOUNT_ID)}
+    assert device.name == "Dmytro"
+    assert len(hass.states.async_entity_ids("sensor")) == 1
+
+
+async def test_in_transit_branch_gets_no_sensor(
+    hass: HomeAssistant, api: FakeApi
+) -> None:
+    api.items = [shipment(IN_TRANSIT, branch=ODESA_5)]
+    await setup_entry(hass)
+    assert hass.states.async_entity_ids("sensor") == []
+
+
+async def test_counts_follow_parcels(
+    hass: HomeAssistant, api: FakeApi, freezer: FrozenDateTimeFactory
+) -> None:
+    await setup_entry(hass)
+
+    # Another arrives at Київ 1, the first at Одеса 5
+    api.items += [shipment(barcode="AA3"), shipment(barcode="AA4", branch=ODESA_5)]
+    await _poll(hass, freezer)
+    assert hass.states.get(KYIV_SENSOR).state == "2"
+    assert hass.states.get(ODESA_SENSOR).state == "1"
+
+    # All picked up: the sensors stay, unavailable
+    api.items = [IN_TRANSIT]
+    await _poll(hass, freezer)
+    assert hass.states.get(KYIV_SENSOR).state == STATE_UNAVAILABLE
+    assert hass.states.get(ODESA_SENSOR).state == STATE_UNAVAILABLE
+    assert er.async_get(hass).async_get(KYIV_SENSOR) is not None
+
+    api.items = [READY]
+    await _poll(hass, freezer)
+    assert hass.states.get(KYIV_SENSOR).state == "1"
+
+
+async def test_restart_keeps_sensors(
+    hass: HomeAssistant, api: FakeApi, freezer: FrozenDateTimeFactory
+) -> None:
+    """A sensor comes back after a restart while its branch has nothing ready."""
+    entry = await setup_entry(hass)
+    api.items = [IN_TRANSIT]
+    await _poll(hass, freezer)
+    await hass.async_block_till_done()  # branch store written
+
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    state = hass.states.get(KYIV_SENSOR)
+    assert state.state == STATE_UNAVAILABLE
+    assert "restored" not in state.attributes
+    assert (
+        len(er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)) == 1
+    )
+
+    api.items = [READY]
+    await _poll(hass, freezer)
+    assert hass.states.get(KYIV_SENSOR).state == "1"
+
+
+@pytest.mark.parametrize(
+    ("status", "exc"),
+    [
+        (403, None),
+        (429, None),
+        (500, None),
+        (503, None),
+        (200, aiohttp.ClientConnectionError()),
+        (200, TimeoutError()),
+    ],
+)
+async def test_outage_keeps_last_parcels(
+    hass: HomeAssistant, api: FakeApi, freezer: FrozenDateTimeFactory, status, exc
+) -> None:
+    entry = await setup_entry(hass)
+    api.status, api.exc = status, exc
+
+    await _poll(hass, freezer)
+    await _poll(hass, freezer)
+    assert hass.states.get(KYIV_SENSOR).state == "1"
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert _issue(hass, entry) is None
+    assert len(api.requests) == 4  # 2 to set up (data, empty page), still polling
+
+    # Unavailable once the parcels are a day old
+    freezer.tick(timedelta(days=1) - 2 * UPDATE_INTERVAL)
+    await _poll(hass, freezer)
+    assert hass.states.get(KYIV_SENSOR).state == STATE_UNAVAILABLE
+
+    api.status, api.exc = 200, None
+    await _poll(hass, freezer)
+    assert hass.states.get(KYIV_SENSOR).state == "1"
+
+
+async def test_401_starts_one_reauth(
+    hass: HomeAssistant, api: FakeApi, freezer: FrozenDateTimeFactory
+) -> None:
+    entry = await setup_entry(hass)
+    api.status = 401
+
+    await _poll(hass, freezer)
+    assert hass.states.get(KYIV_SENSOR).state == STATE_UNAVAILABLE
+    [flow] = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert flow["context"]["source"] == "reauth"
+    issue = _issue(hass, entry)
+    assert issue.translation_key == "reauth_required"
+    assert issue.translation_placeholders == {
+        "name": "Dmytro",
+        "login_url": "https://my.ukrposhta.ua/login",
+    }
+
+    # No retry loop: nothing more is sent until the token is replaced
+    requests = len(api.requests)
+    for _ in range(4):
+        await _poll(hass, freezer)
+    assert len(api.requests) == requests
+    assert len(hass.config_entries.flow.async_progress_by_handler(DOMAIN)) == 1
+
+
+async def test_expired_token_at_setup(hass: HomeAssistant, api: FakeApi) -> None:
+    entry = await setup_entry(hass, token=make_token(expires_in=timedelta(seconds=-1)))
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert api.requests == []
+    assert _issue(hass, entry) is not None
+    assert hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+
+async def test_token_expires_while_running(
+    hass: HomeAssistant, api: FakeApi, freezer: FrozenDateTimeFactory
+) -> None:
+    entry = await setup_entry(hass, token=make_token(expires_in=timedelta(minutes=20)))
+    await _poll(hass, freezer)
+    await _poll(hass, freezer)
+    assert len(api.requests) == 4  # 2 per poll; the second poll sent nothing
+    assert _issue(hass, entry) is not None
+
+
+async def test_unavailable_api_retries_setup(hass: HomeAssistant, api: FakeApi) -> None:
+    api.exc = aiohttp.ClientConnectionError()
+    entry = await setup_entry(hass)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert _issue(hass, entry) is None
+
+
+async def test_branch_filter(
+    hass: HomeAssistant, api: FakeApi, freezer: FrozenDateTimeFactory
+) -> None:
+    """A filtered-out sensor stays, unavailable; new ones aren't made."""
+    entry = await setup_entry(hass)
+    assert hass.states.get(KYIV_SENSOR).state == "1"
+
+    hass.config_entries.async_update_entry(entry, options={"branches": ["7777"]})
+    await hass.async_block_till_done()
+    api.items.append(shipment(barcode="AA4", branch=ODESA_5))
+    await _poll(hass, freezer)
+
+    assert hass.states.get(KYIV_SENSOR).state == STATE_UNAVAILABLE
+    assert hass.states.get(ODESA_SENSOR) is None
+
+    hass.config_entries.async_update_entry(entry, options={"branches": ["5005"]})
+    await hass.async_block_till_done()
+    assert hass.states.get(ODESA_SENSOR).state == "1"
+    assert hass.states.get(KYIV_SENSOR).state == STATE_UNAVAILABLE
+
+
+async def test_nothing_secret_logged(
+    hass: HomeAssistant,
+    api: FakeApi,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    entry = await setup_entry(hass)
+    for status in (500, 403, 200, 401):
+        api.status = status
+        await _poll(hass, freezer)
+
+    assert "Authentication failed" in caplog.text
+    for secret in (TOKEN, CLIENT_ID, ACCOUNT_ID, "AA000000002UA", "Хрещатик"):
+        assert secret not in caplog.text
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["last_http_status"] == 401
+    assert diagnostics["records"] == 2
+    assert diagnostics["parcels"] == 2
+    assert diagnostics["ready"] == 1
+    for secret in (TOKEN, CLIENT_ID, ACCOUNT_ID, "AA000000002UA"):
+        assert secret not in str(diagnostics)
