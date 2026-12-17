@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "description": "1. Sign in at [my.ukrposhta.ua]({login_url}) with your phone number and the SMS code.\n2. Open the browser's developer tools → **Application** → **Local storage** → `https://my.ukrposhta.ua`.\n3. Copy the values of `flutter.A_JWT` and `flutter.A_CLIENT_ID` here.\n\nNot `flutter.A_REF_JWT`. Your password isn't needed. The token lasts about a year; Home Assistant asks for a new one when it expires.",
+        "description": "1. Sign in at [my.ukrposhta.ua]({login_url}) with your phone number and the SMS code.\n2. Open the browser's developer tools → **Application** → **Local storage** → `my.ukrposhta.ua`.\n3. Copy the values of `flutter.A_JWT` and `flutter.A_CLIENT_ID` here.\n\nNot `flutter.A_REF_JWT`. Your password isn't needed. The token lasts about a year; Home Assistant asks for a new one when it expires.",
         "data": {
           "name": "Name",
           "access_token": "A_JWT",
@@ -14,7 +14,7 @@
       },
       "reauth_confirm": {
         "title": "Sign in to Ukrposhta again",
-        "description": "Ukrposhta no longer accepts the token of **{name}**.\n\n1. Sign in at [my.ukrposhta.ua]({login_url}) with your phone number and the SMS code.\n2. Open the browser's developer tools → **Application** → **Local storage** → `https://my.ukrposhta.ua`.\n3. Copy the values of `flutter.A_JWT` and `flutter.A_CLIENT_ID` here.",
+        "description": "Ukrposhta no longer accepts the token of **{name}**.\n\n1. Sign in at [my.ukrposhta.ua]({login_url}) with your phone number and the SMS code.\n2. Open the browser's developer tools → **Application** → **Local storage** → `my.ukrposhta.ua`.\n3. Copy the values of `flutter.A_JWT` and `flutter.A_CLIENT_ID` here.",
         "data": {
           "access_token": "A_JWT",
           "client_id": "A_CLIENT_ID"
