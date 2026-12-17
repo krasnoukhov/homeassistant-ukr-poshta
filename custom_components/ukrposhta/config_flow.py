@@ -169,9 +169,7 @@ class UkrposhtaOptionsFlow(OptionsFlow):
             (
                 SelectOptionDict(
                     value=branch.id,
-                    label=" · ".join(
-                        x for x in (branch.title, branch.number, branch.address) if x
-                    ),
+                    label=" · ".join(x for x in (branch.title, branch.address) if x),
                 )
                 for branch in branches.values()
             ),

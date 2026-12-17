@@ -5,7 +5,10 @@ from __future__ import annotations
 from datetime import UTC, datetime
 import json
 
+import pytest
+
 from custom_components.ukrposhta.parcels import (
+    Branch,
     Parcel,
     incoming_branches,
     parse_parcel,
@@ -29,7 +32,7 @@ def test_fixture_maps() -> None:
     assert ready.branch.id == "1001"
     assert ready.branch.number == "01001"
     assert ready.branch.name == "Київ 1"
-    assert ready.branch.title == "Kyiv 1"
+    assert ready.branch.title == "Kyiv 01001"
     assert ready.branch.address == "вул. Хрещатик, 1"
     assert ready.category == "arrivedToOffice"
     assert ready.ready
@@ -57,7 +60,7 @@ def test_details() -> None:
         "created": "2025-12-20T09:00:00+00:00",
         "sender": "Shop",
         "from": "Shenzhen, Китай",
-        "to": "Kyiv 1",
+        "to": "Kyiv 01001",
         "postcode": "01001",
         "type": "Дрібний пакет",
         "declared_value": 250.5,
@@ -174,3 +177,18 @@ def test_junk_skipped() -> None:
     assert parse_parcel(None) is None
     assert parse_parcel({"barcode": "AA1"}) is None
     assert parse_parcel({"shipment_data": {}}) is None
+
+
+@pytest.mark.parametrize(
+    ("name", "postcode", "title"),
+    [
+        ("Івано-Франківськ 26", "76026", "Ivano-Frankivsk 76026"),
+        ("Київ 150", "03150", "Kyiv 03150"),
+        ("Крихівці", "76495", "Krykhivtsi 76495"),
+        # A number that isn't the postcode's stays
+        ("Поштомат 123456", "76026", "Poshtomat 123456 76026"),
+        ("Київ 1", None, "Kyiv 1"),
+    ],
+)
+def test_branch_title(name: str, postcode: str | None, title: str) -> None:
+    assert Branch("1", postcode, name, None).title == title

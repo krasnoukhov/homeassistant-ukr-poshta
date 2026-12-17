@@ -24,8 +24,18 @@ class Branch:
 
     @property
     def title(self) -> str:
-        """The name in Latin letters (Ukraine's official scheme)."""
-        return translit(self.name, UkrainianKMU)
+        """Place and postcode in Latin letters: "Київ 1", 01001 → "Kyiv 01001".
+
+        The name's number goes only when the postcode ends with it, so other
+        names (lockers, say) stay whole.
+        """
+        name = self.name
+        if self.number:
+            place, _, number = name.rpartition(" ")
+            if place and number.isdigit() and self.number.endswith(number):
+                name = place
+            name = f"{name} {self.number}"
+        return translit(name, UkrainianKMU)
 
 
 @dataclass(frozen=True)

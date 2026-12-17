@@ -8,8 +8,8 @@ and the ones still on their way.
 - One entry per account, so every person in the household can have their own. Name it
   after the person: the device becomes "Ukrposhta Dmytro", so entity IDs don't clash
   with a Nova Poshta entry of the same name.
-- A sensor per branch with parcels to pick up, for example
-  `sensor.ukrposhta_dmytro_delivered_parcels_in_kyiv_1`. Its state is the number of
+- A sensor per branch with parcels to pick up, named by place and postcode, for example
+  `sensor.ukrposhta_dmytro_delivered_parcels_in_kyiv_01001`. Its state is the number of
   parcels there; the `parcels` attribute lists their barcodes, `postcode` and `address`
   tell the branch.
 - `sensor.ukrposhta_dmytro_incoming_parcels_in_transit` counts the parcels on their way

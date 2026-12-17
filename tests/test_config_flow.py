@@ -54,7 +54,7 @@ async def test_setup(hass: HomeAssistant, api: FakeApi) -> None:
     assert api.requests[0].query["skip"] == "0"
     await hass.async_block_till_done()
     assert (
-        hass.states.get("sensor.ukrposhta_dmytro_delivered_parcels_in_kyiv_1").state
+        hass.states.get("sensor.ukrposhta_dmytro_delivered_parcels_in_kyiv_01001").state
         == "1"
     )
 
@@ -181,8 +181,8 @@ async def test_options(hass: HomeAssistant, api: FakeApi) -> None:
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM
     assert _options(result) == {
-        "1001": "Kyiv 1 · 01001 · вул. Хрещатик, 1",
-        "5005": "Odesa 5 · 65005 · вул. Хрещатик, 1",
+        "1001": "Kyiv 01001 · вул. Хрещатик, 1",
+        "5005": "Odesa 65005 · вул. Хрещатик, 1",
     }
 
     result = await hass.config_entries.options.async_configure(

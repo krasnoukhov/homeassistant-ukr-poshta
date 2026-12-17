@@ -65,7 +65,7 @@ async def test_ready_parcels_per_branch(hass: HomeAssistant, api: FakeApi) -> No
     assert state.attributes["postcode"] == "01001"
     assert state.attributes["address"] == "вул. Хрещатик, 1"
     assert state.attributes["friendly_name"] == (
-        "Ukrposhta Dmytro Delivered parcels in Kyiv 1"
+        "Ukrposhta Dmytro Delivered parcels in Kyiv 01001"
     )
     [details] = state.attributes["details"]
     assert details["number"] == "AA000000002UA"

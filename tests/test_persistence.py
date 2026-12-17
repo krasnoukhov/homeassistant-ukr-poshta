@@ -185,7 +185,7 @@ async def test_status_events(
     assert arrived["previous_status_code"] == "60501"
     assert arrived["number"] == "AA000000001UA"
     assert arrived["status_code"] == "21700"
-    assert arrived["to"] == "Kyiv 1"
+    assert arrived["to"] == "Kyiv 01001"
     assert sent["direction"] == "sent"
     assert sent["previous_status_code"] is None
     assert sent["number"] == "AA9"
