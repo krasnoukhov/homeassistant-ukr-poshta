@@ -11,7 +11,7 @@ from pytest_homeassistant.test_util.aiohttp import (
 )
 from yarl import URL
 
-from custom_components.ukrposhta.api import API_URL
+from custom_components.ukr_poshta.api import API_URL
 
 from . import SHIPMENTS
 

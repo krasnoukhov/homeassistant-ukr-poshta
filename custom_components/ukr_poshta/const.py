@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-DOMAIN = "ukrposhta"
+DOMAIN = "ukr_poshta"
 
 CONF_BRANCHES = "branches"
 

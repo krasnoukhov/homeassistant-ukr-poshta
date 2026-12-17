@@ -20,7 +20,7 @@ from homeassistant.const import CONF_ACCESS_TOKEN, CONF_CLIENT_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from custom_components.ukrposhta.const import CONF_BRANCHES, DOMAIN
+from custom_components.ukr_poshta.const import CONF_BRANCHES, DOMAIN
 
 ACCOUNT_ID = "100000000001"
 CLIENT_ID = "00000000-0000-4000-8000-000000000001"

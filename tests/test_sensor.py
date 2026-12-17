@@ -20,11 +20,11 @@ from homeassistant.helpers import (
 )
 from homeassistant.util import dt as dt_util
 
-from custom_components.ukrposhta.const import DOMAIN, UPDATE_INTERVAL
-from custom_components.ukrposhta.diagnostics import (
+from custom_components.ukr_poshta.const import DOMAIN, UPDATE_INTERVAL
+from custom_components.ukr_poshta.diagnostics import (
     async_get_config_entry_diagnostics,
 )
-from custom_components.ukrposhta.sensor import device_name
+from custom_components.ukr_poshta.sensor import device_name
 
 from . import (
     ACCOUNT_ID,

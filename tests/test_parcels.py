@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from custom_components.ukrposhta.parcels import (
+from custom_components.ukr_poshta.parcels import (
     Branch,
     Parcel,
     incoming_branches,

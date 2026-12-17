@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.ukrposhta.const import CONF_BRANCHES, DOMAIN
+from custom_components.ukr_poshta.const import CONF_BRANCHES, DOMAIN
 
 from . import (
     ACCOUNT_ID,

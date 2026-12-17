@@ -17,8 +17,8 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from custom_components.ukrposhta.const import EVENT_PARCEL_STATUS, UPDATE_INTERVAL
-from custom_components.ukrposhta.coordinator import SAVE_DELAY, SAVE_INTERVAL
+from custom_components.ukr_poshta.const import EVENT_PARCEL_STATUS, UPDATE_INTERVAL
+from custom_components.ukr_poshta.coordinator import SAVE_DELAY, SAVE_INTERVAL
 
 from . import (
     IN_TRANSIT,
@@ -49,7 +49,7 @@ async def _saved(
     freezer.tick(SAVE_DELAY)
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
-    stored = hass_storage.get(f"ukrposhta.{entry.entry_id}")
+    stored = hass_storage.get(f"ukr_poshta.{entry.entry_id}")
     return stored["data"] if stored else None
 
 
@@ -138,9 +138,9 @@ async def test_outage_with_nothing_stored_retries(
 ) -> None:
     """A 0.1.0 file has branches only: nothing to show, so setup is retried."""
     entry = add_entry(hass)
-    hass_storage[f"ukrposhta.{entry.entry_id}"] = {
+    hass_storage[f"ukr_poshta.{entry.entry_id}"] = {
         "version": 1,
-        "key": f"ukrposhta.{entry.entry_id}",
+        "key": f"ukr_poshta.{entry.entry_id}",
         "data": {"branches": {}},
     }
     api.exc = aiohttp.ClientConnectionError()
@@ -212,9 +212,9 @@ async def test_no_events_after_upgrade(
     """A 0.1.0 file has no statuses: the first answer fires nothing."""
     events = async_capture_events(hass, EVENT_PARCEL_STATUS)
     entry = add_entry(hass)
-    hass_storage[f"ukrposhta.{entry.entry_id}"] = {
+    hass_storage[f"ukr_poshta.{entry.entry_id}"] = {
         "version": 1,
-        "key": f"ukrposhta.{entry.entry_id}",
+        "key": f"ukr_poshta.{entry.entry_id}",
         "data": {
             "branches": {
                 "1001": {

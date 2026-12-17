@@ -10,7 +10,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from homeassistant.core import HomeAssistant
 
-from custom_components.ukrposhta.api import (
+from custom_components.ukr_poshta.api import (
     API_URL,
     PAGE_SIZE,
     ApiError,

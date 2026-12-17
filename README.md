@@ -19,7 +19,7 @@ and the ones still on their way.
   when it was created and last updated, the sender and where from, the branch it goes
   to, its type, declared value and what's left to pay. It isn't kept in history.
 - `sensor.ukrposhta_dmytro_last_update` tells when Ukrposhta last answered.
-- A `ukrposhta_parcel_status` event fires when a parcel's status changes or a new one
+- A `ukr_poshta_parcel_status` event fires when a parcel's status changes or a new one
   shows up. Its data is the parcel's `details`, plus `entry_id`, `direction`
   (`incoming` or `sent`) and `previous_status_code`. Statuses are remembered across
   restarts, so a restart neither repeats nor misses an event.
@@ -40,7 +40,7 @@ automation:
   - alias: Parcel arrived
     triggers:
       - trigger: event
-        event_type: ukrposhta_parcel_status
+        event_type: ukr_poshta_parcel_status
         event_data:
           direction: incoming
           status_code: "21700"
@@ -54,6 +54,22 @@ automation:
 
 Add `https://github.com/krasnoukhov/homeassistant-ukrposhta` to HACS as a custom
 repository (type **Integration**), install **Ukrposhta** and restart Home Assistant.
+
+The domain is `ukr_poshta`, so it can sit next to
+[ha-ukrposhta](https://github.com/ha-parcel-integrations/ha-ukrposhta), which tracks
+parcels by number under `ukrposhta`.
+
+### Upgrading from 0.2
+
+0.3.0 moved the domain from `ukrposhta` to `ukr_poshta`, and Home Assistant can't carry
+an entry over to a new domain. Set it up again with the same token:
+
+1. Delete the Ukrposhta entry under **Settings → Devices & services**, before updating.
+   This frees its entity IDs, so the new entry gets the same ones.
+2. Update in HACS and restart Home Assistant.
+3. Add **Ukrposhta** again with the same `flutter.A_JWT` and `flutter.A_CLIENT_ID`, and
+   pick the branches under **Configure** if you had.
+4. Change automations from `ukrposhta_parcel_status` to `ukr_poshta_parcel_status`.
 
 ## Setup
 
