@@ -93,7 +93,7 @@ async def test_pages_until_empty(
     assert headers["Accept"] == "application/json"
     # Akamai blocks HA's default User-Agent, which names aiohttp and Python
     assert headers["User-Agent"].startswith("HomeAssistant/")
-    assert headers["User-Agent"].endswith(" homeassistant-ukrposhta")
+    assert headers["User-Agent"].endswith(" homeassistant-ukr-poshta")
 
 
 async def test_empty_list(

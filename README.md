@@ -52,7 +52,7 @@ automation:
 
 ## Installation
 
-Add `https://github.com/krasnoukhov/homeassistant-ukrposhta` to HACS as a custom
+Add `https://github.com/krasnoukhov/homeassistant-ukr-poshta` to HACS as a custom
 repository (type **Integration**), install **Ukrposhta** and restart Home Assistant.
 
 The domain is `ukr_poshta`, so it can sit next to

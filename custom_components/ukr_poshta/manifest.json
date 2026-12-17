@@ -4,10 +4,10 @@
   "codeowners": ["@krasnoukhov"],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/krasnoukhov/homeassistant-ukrposhta",
+  "documentation": "https://github.com/krasnoukhov/homeassistant-ukr-poshta",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/krasnoukhov/homeassistant-ukrposhta/issues",
+  "issue_tracker": "https://github.com/krasnoukhov/homeassistant-ukr-poshta/issues",
   "requirements": ["translitua==1.3.2"],
   "version": "0.3.1"
 }

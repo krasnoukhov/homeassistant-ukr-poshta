@@ -24,7 +24,7 @@ PAGE_SIZE = 20
 MAX_PAGES = 25
 TIMEOUT = aiohttp.ClientTimeout(total=30)
 # Akamai answers 403 to a User-Agent naming aiohttp or Python, HA's default too
-USER_AGENT = f"HomeAssistant/{HA_VERSION} homeassistant-ukrposhta"
+USER_AGENT = f"HomeAssistant/{HA_VERSION} homeassistant-ukr-poshta"
 
 
 class UkrposhtaError(Exception):

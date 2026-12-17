@@ -1,5 +1,5 @@
 [project]
-name = "homeassistant-ukrposhta"
+name = "homeassistant-ukr-poshta"
 requires-python = ">=3.14.2"
 # Real version lives in manifest.json
 dynamic = ["version"]
