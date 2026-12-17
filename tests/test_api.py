@@ -21,7 +21,6 @@ from custom_components.ukrposhta.api import (
     UkrposhtaClient,
     UkrposhtaError,
     clean,
-    create_session,
     decode_token,
 )
 
@@ -76,15 +75,6 @@ def test_clean() -> None:
     assert clean(f'"{CLIENT_ID}"') == CLIENT_ID
 
 
-async def test_session_sends_no_user_agent() -> None:
-    session = create_session()
-    try:
-        assert "User-Agent" in session.skip_auto_headers
-        assert "User-Agent" not in session.headers
-    finally:
-        await session.close()
-
-
 async def test_pages_until_empty(
     make_client, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, api: FakeApi
 ) -> None:
@@ -101,6 +91,9 @@ async def test_pages_until_empty(
     assert url.query["clientId"] == CLIENT_ID
     assert headers["Authorization"] == f"Bearer {TOKEN}"
     assert headers["Accept"] == "application/json"
+    # Akamai blocks HA's default User-Agent, which names aiohttp and Python
+    assert headers["User-Agent"].startswith("HomeAssistant/")
+    assert headers["User-Agent"].endswith(" homeassistant-ukrposhta")
 
 
 async def test_empty_list(

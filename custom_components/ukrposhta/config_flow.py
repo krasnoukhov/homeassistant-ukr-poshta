@@ -16,8 +16,9 @@ from homeassistant.config_entries import (
     OptionsFlow,
 )
 from homeassistant.const import CONF_ACCESS_TOKEN, CONF_CLIENT_ID, CONF_NAME
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
@@ -36,7 +37,6 @@ from .api import (
     Token,
     UkrposhtaClient,
     clean,
-    create_session,
     decode_token,
 )
 from .const import CONF_BRANCHES, DOMAIN, LOGIN_URL
@@ -57,7 +57,7 @@ USER_SCHEMA = vol.Schema({vol.Required(CONF_NAME, default="Ukrposhta"): str}).ex
 
 
 async def _async_validate(
-    user_input: dict[str, Any],
+    hass: HomeAssistant, user_input: dict[str, Any]
 ) -> tuple[Token | None, dict[str, Any], dict[str, str]]:
     """Check the token offline, then read the first page of shipments.
 
@@ -76,9 +76,9 @@ async def _async_validate(
         CONF_ACCESS_TOKEN: token.value,
         CONF_CLIENT_ID: clean(user_input[CONF_CLIENT_ID]),
     }
-    session = create_session()
+    client = UkrposhtaClient(async_get_clientsession(hass), token, data[CONF_CLIENT_ID])
     try:
-        await UkrposhtaClient(session, token, data[CONF_CLIENT_ID]).async_validate()
+        await client.async_validate()
     except AuthFailed:
         return None, {}, {"base": "invalid_auth"}
     except CannotConnect:
@@ -89,8 +89,6 @@ async def _async_validate(
     except Exception:
         _LOGGER.exception("Unexpected error checking the token")
         return None, {}, {"base": "unknown"}
-    finally:
-        await session.close()
     return token, data, {}
 
 
@@ -109,7 +107,7 @@ class UkrposhtaConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            token, data, errors = await _async_validate(user_input)
+            token, data, errors = await _async_validate(self.hass, user_input)
             if token is not None:
                 await self.async_set_unique_id(token.account_id)
                 self._abort_if_unique_id_configured()
@@ -135,7 +133,7 @@ class UkrposhtaConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reauth_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            token, data, errors = await _async_validate(user_input)
+            token, data, errors = await _async_validate(self.hass, user_input)
             if token is not None:
                 await self.async_set_unique_id(token.account_id)
                 self._abort_if_unique_id_mismatch(reason="wrong_account")

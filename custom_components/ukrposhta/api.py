@@ -16,13 +16,15 @@ from typing import Any
 import aiohttp
 from aiohttp import hdrs
 
+from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.util import dt as dt_util
-from homeassistant.util.ssl import client_context
 
 API_URL = "https://my.ukrposhta.ua/ok/25/201/v1/shipments/get-shipment"
 PAGE_SIZE = 20
 MAX_PAGES = 25
 TIMEOUT = aiohttp.ClientTimeout(total=30)
+# Akamai answers 403 to a User-Agent naming aiohttp or Python, HA's default too
+USER_AGENT = f"HomeAssistant/{HA_VERSION} homeassistant-ukrposhta"
 
 
 class UkrposhtaError(Exception):
@@ -105,19 +107,6 @@ def decode_token(value: str) -> Token:
     )
 
 
-def create_session() -> aiohttp.ClientSession:
-    """A session that sends no User-Agent.
-
-    Akamai answers 403 to aiohttp's default one; HA's shared session always
-    sets its own, so it can't be used.
-    """
-    return aiohttp.ClientSession(
-        connector=aiohttp.TCPConnector(ssl=client_context()),
-        skip_auto_headers=(hdrs.USER_AGENT,),
-        timeout=TIMEOUT,
-    )
-
-
 def _looks_like_shipment(item: Any) -> bool:
     return (
         isinstance(item, dict)
@@ -163,7 +152,9 @@ class UkrposhtaClient:
                 headers={
                     hdrs.AUTHORIZATION: f"Bearer {self.token.value}",
                     hdrs.ACCEPT: "application/json",
+                    hdrs.USER_AGENT: USER_AGENT,
                 },
+                timeout=TIMEOUT,
             ) as response:
                 self.last_status = response.status
                 # A 401 body is a list too: [{"code": 1, "message": "Invalid Token"}]

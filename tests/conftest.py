@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from typing import Any
-from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant.test_util.aiohttp import (
@@ -11,8 +10,6 @@ from pytest_homeassistant.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 from yarl import URL
-
-from homeassistant.core import HomeAssistant
 
 from custom_components.ukrposhta.api import API_URL
 
@@ -46,16 +43,8 @@ class FakeApi:
 
 
 @pytest.fixture
-def api(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker):
-    """Route the integration's own sessions to a FakeApi."""
+def api(aioclient_mock: AiohttpClientMocker) -> FakeApi:
+    """Answer HA's shared session (aioclient_mock replaces it) with a FakeApi."""
     fake = FakeApi()
     aioclient_mock.get(API_URL, side_effect=fake.respond)
-
-    def create_session():
-        return aioclient_mock.create_session(hass.loop)
-
-    with (
-        patch("custom_components.ukrposhta.create_session", create_session),
-        patch("custom_components.ukrposhta.config_flow.create_session", create_session),
-    ):
-        yield fake
+    return fake

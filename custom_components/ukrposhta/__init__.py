@@ -6,8 +6,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ACCESS_TOKEN, CONF_CLIENT_ID, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import InvalidToken, UkrposhtaClient, create_session, decode_token
+from .api import InvalidToken, UkrposhtaClient, decode_token
 from .const import DOMAIN
 from .coordinator import (
     UkrposhtaConfigEntry,
@@ -27,12 +28,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: UkrposhtaConfigEntry) ->
     except InvalidToken as err:
         raise auth_failed(hass, entry) from err
 
-    session = create_session()
-    entry.async_on_unload(session.close)
-
-    coordinator = UkrposhtaCoordinator(
-        hass, entry, UkrposhtaClient(session, token, entry.data[CONF_CLIENT_ID])
+    client = UkrposhtaClient(
+        async_get_clientsession(hass), token, entry.data[CONF_CLIENT_ID]
     )
+    coordinator = UkrposhtaCoordinator(hass, entry, client)
     await coordinator.async_load_branches()
     # Auth failures start reauth; anything else retries the setup
     await coordinator.async_config_entry_first_refresh()
