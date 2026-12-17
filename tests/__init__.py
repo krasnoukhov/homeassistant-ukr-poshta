@@ -2,7 +2,7 @@
 
 fixtures/shipments.json is a real response with every value but statuses and
 types replaced: AA000000001UA is in transit (60501), AA000000002UA waits at
-Київ 1 (21700).
+Київ 1 (21700). Both go to Київ 1, from "Shop" in Shenzhen.
 """
 
 from __future__ import annotations
@@ -35,6 +35,8 @@ ODESA_5 = {"ext_id": "5005", "name_short": "Одеса 5", "postcode": "65005"}
 
 KYIV_SENSOR = "sensor.dmytro_delivered_parcels_in_kyiv_1"
 ODESA_SENSOR = "sensor.dmytro_delivered_parcels_in_odesa_5"
+IN_TRANSIT_SENSOR = "sensor.dmytro_incoming_parcels_in_transit"
+LAST_UPDATE_SENSOR = "sensor.dmytro_last_update"
 
 
 def _b64(data: dict[str, Any]) -> str:
@@ -65,6 +67,7 @@ def shipment(
     *,
     barcode: str | None = None,
     code: str | None = None,
+    category: str | None = None,
     owner: str | None = None,
     delivery_type: Any = ...,
     branch: dict[str, str] | None = None,
@@ -79,6 +82,8 @@ def shipment(
         item["_id"]["$oid"] = barcode.lower().rjust(24, "0")
     if code is not None:
         data["exec_status"]["code"] = code
+    if category is not None:
+        data["status"]["category"] = category
     if owner is not None:
         item["ownerType"] = owner
     if delivery_type is not ...:

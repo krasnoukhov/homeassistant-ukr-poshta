@@ -28,6 +28,7 @@ async def async_get_config_entry_diagnostics(
         "last_update_success": coordinator.last_update_success,
         "parcels": len(parcels),
         "ready": sum(len(x) for x in coordinator.ready.values()),
+        "in_transit": len(coordinator.in_transit),
         "statuses": sorted({x.current_status for x in parcels}),
         "branches": len(coordinator.known_branches),
         "tracked_branches": len(coordinator.tracked),

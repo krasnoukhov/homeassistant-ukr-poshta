@@ -26,11 +26,11 @@
       "externalId": null,
       "barcode": "AA000000001UA",
       "date": "2026-01-01 00:00:00",
-      "createDate": "2026-01-01 00:00:00",
+      "createDate": "2026-01-01 10:00:00",
       "createdAt": {
         "$date": "2026-01-01T00:00:00.000Z"
       },
-      "changeDate": "2026-01-01 00:00:00",
+      "changeDate": "2026-01-02 06:15:00",
       "last_status": {
         "_csharpnull": true
       },
@@ -49,8 +49,8 @@
       "deliveryTypeName": "До відділення",
       "senderPostCode": "11111",
       "senderCityTypeName": null,
-      "senderCityName": "x",
-      "senderCountryName": "x",
+      "senderCityName": "Shenzhen",
+      "senderCountryName": "Китай",
       "senderCountryCode": "x",
       "senderCountryId": "111",
       "senderTypeName": "x",
@@ -60,7 +60,7 @@
       "senderCounterpartyCode": null,
       "senderCounterpartyApiId": null,
       "senderAddress": "x",
-      "senderName": "x",
+      "senderName": "Shop",
       "senderContact": null,
       "senderContactTel": null,
       "senderContactEmail": null,
@@ -122,7 +122,7 @@
       "paymentType": null,
       "paySumTotal": "1",
       "paySumTotalSender": "1",
-      "paySumTotalRecipient": "1",
+      "paySumTotalRecipient": "0",
       "paySendingSum": "1",
       "payPaymentSum": "1",
       "payPaymentSendingSum": "1",
@@ -152,7 +152,7 @@
       "payDesc": "x",
       "payStatus": null,
       "payStatusName": null,
-      "declaredPrice": "1",
+      "declaredPrice": "250.5",
       "props": [
         {
           "Name": "x",
@@ -336,11 +336,11 @@
       "externalId": null,
       "barcode": "AA000000002UA",
       "date": "2026-01-01 00:00:00",
-      "createDate": "2026-01-01 00:00:00",
+      "createDate": "2025-12-20 09:00:00",
       "createdAt": {
         "$date": "2026-01-01T00:00:00.000Z"
       },
-      "changeDate": "2026-01-01 00:00:00",
+      "changeDate": "2026-01-03 08:30:00",
       "last_status": {
         "_csharpnull": true
       },
@@ -359,8 +359,8 @@
       "deliveryTypeName": null,
       "senderPostCode": "11111",
       "senderCityTypeName": null,
-      "senderCityName": "x",
-      "senderCountryName": "x",
+      "senderCityName": "Shenzhen",
+      "senderCountryName": "Китай",
       "senderCountryCode": "x",
       "senderCountryId": "111",
       "senderTypeName": "x",
@@ -370,7 +370,7 @@
       "senderCounterpartyCode": null,
       "senderCounterpartyApiId": null,
       "senderAddress": "x",
-      "senderName": "x",
+      "senderName": "Shop",
       "senderContact": null,
       "senderContactTel": null,
       "senderContactEmail": null,
@@ -432,7 +432,7 @@
       "paymentType": null,
       "paySumTotal": "1",
       "paySumTotalSender": "1",
-      "paySumTotalRecipient": "1",
+      "paySumTotalRecipient": "0",
       "paySendingSum": "1",
       "payPaymentSum": "1",
       "payPaymentSendingSum": "1",
@@ -462,7 +462,7 @@
       "payDesc": "x",
       "payStatus": null,
       "payStatusName": null,
-      "declaredPrice": "1",
+      "declaredPrice": "250.5",
       "props": [
         {
           "Name": "x",

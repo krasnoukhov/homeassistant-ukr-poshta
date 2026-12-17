@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from translitua import UkrainianKMU, translit
 
-from .const import BRANCH_DELIVERY_TYPES, READY_CODES
+from .const import BRANCH_DELIVERY_TYPES, IN_TRANSIT_CATEGORY, READY_CODES
+
+DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 
 @dataclass(frozen=True)
@@ -34,8 +37,23 @@ class Parcel:
     owner_role: str
     current_status: str
     status_name: str
+    # Ukrposhta's own grouping of statuses: inTransit, arrivedToOffice, ...
+    category: str
     destination_service: str
     branch: Branch | None
+    # When the record last changed, likely but not surely the status
+    updated: datetime | None = None
+    created: datetime | None = None
+    sender: str | None = None
+    origin: str | None = None
+    kind: str | None = None
+    declared_value: float | None = None
+    to_pay: float | None = None
+
+    @property
+    def key(self) -> str:
+        """Tells parcels apart, also in storage."""
+        return f"{self.owner_role}:{self.number or self.id}"
 
     @property
     def ready(self) -> bool:
@@ -47,6 +65,59 @@ class Parcel:
             and self.branch is not None
         )
 
+    @property
+    def in_transit(self) -> bool:
+        """An incoming parcel on its way, wherever it goes."""
+        return self.owner_role == "recipient" and self.category == IN_TRANSIT_CATEGORY
+
+    @property
+    def details(self) -> dict[str, Any]:
+        """What the sensors' details attribute and the status event show."""
+        branch = self.branch
+        return {
+            "number": self.number,
+            "status": self.status_name,
+            "status_code": self.current_status,
+            "category": self.category,
+            "updated": _iso(self.updated),
+            "created": _iso(self.created),
+            "sender": self.sender,
+            "from": self.origin,
+            "to": branch.title if branch else None,
+            "postcode": branch.number if branch else None,
+            "type": self.kind,
+            "declared_value": self.declared_value,
+            "to_pay": self.to_pay,
+        }
+
+    def as_dict(self) -> dict[str, Any]:
+        """For storage."""
+        return {
+            **asdict(self),
+            "updated": _iso(self.updated),
+            "created": _iso(self.created),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Parcel:
+        branch = data.get("branch")
+        return cls(
+            **{
+                **data,
+                "branch": Branch(**branch) if branch else None,
+                "updated": _from_iso(data.get("updated")),
+                "created": _from_iso(data.get("created")),
+            }
+        )
+
+
+def _iso(value: datetime | None) -> str | None:
+    return value.isoformat() if value else None
+
+
+def _from_iso(value: str | None) -> datetime | None:
+    return datetime.fromisoformat(value) if value else None
+
 
 def _str(value: Any) -> str:
     return value.strip() if isinstance(value, str) else ""
@@ -54,6 +125,24 @@ def _str(value: Any) -> str:
 
 def _oid(value: Any) -> str:
     return _str(value.get("$oid")) if isinstance(value, dict) else ""
+
+
+def _date(value: Any) -> datetime | None:
+    """A "2026-12-17 10:55:46" date as UTC.
+
+    createDate equals the record's createdAt, which is UTC.
+    """
+    try:
+        return datetime.strptime(_str(value), DATE_FORMAT).replace(tzinfo=UTC)
+    except ValueError:
+        return None
+
+
+def _amount(value: Any) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _branch(data: dict[str, Any]) -> Branch | None:
@@ -86,29 +175,44 @@ def parse_parcel(item: Any) -> Parcel | None:
 
     status = data.get("exec_status")
     status = status if isinstance(status, dict) else {}
+    category = data.get("status")
+    category = category if isinstance(category, dict) else {}
     # Not every delivery type that isn't "to the branch" is known, so the
     # rest is "other" rather than "door"
     delivery_type = _str(data.get("deliveryType"))
+    origin = ", ".join(
+        x
+        for x in (_str(data.get("senderCityName")), _str(data.get("senderCountryName")))
+        if x
+    )
     return Parcel(
         id=parcel_id,
         number=number,
         owner_role=_str(item.get("ownerType")),
         current_status=_str(status.get("code")),
         status_name=_str(status.get("name")),
+        category=_str(category.get("category")),
         destination_service=(
             "branch" if delivery_type in BRANCH_DELIVERY_TYPES else "other"
         ),
         branch=_branch(data),
+        updated=_date(data.get("changeDate")),
+        created=_date(data.get("createDate")),
+        sender=_str(data.get("senderName")) or None,
+        origin=origin or None,
+        kind=_str(data.get("typeName")) or None,
+        declared_value=_amount(data.get("declaredPrice")),
+        to_pay=_amount(data.get("paySumTotalRecipient")),
     )
 
 
 def parse_parcels(items: list[Any]) -> list[Parcel]:
     """Map shipments, dropping repeats of a parcel (pages can shift)."""
-    parcels: dict[tuple[str, str], Parcel] = {}
+    parcels: dict[str, Parcel] = {}
     for item in items:
         parcel = parse_parcel(item)
         if parcel is not None:
-            parcels.setdefault((parcel.owner_role, parcel.number or parcel.id), parcel)
+            parcels.setdefault(parcel.key, parcel)
     return list(parcels.values())
 
 

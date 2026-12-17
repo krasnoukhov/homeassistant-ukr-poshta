@@ -1,6 +1,7 @@
 # Home Assistant Ukrposhta integration
 
-Counts the Ukrposhta parcels waiting for you at the post office: one sensor per branch.
+Counts the Ukrposhta parcels waiting for you at the post office, one sensor per branch,
+and the ones still on their way.
 
 ## Highlights
 
@@ -9,13 +10,43 @@ Counts the Ukrposhta parcels waiting for you at the post office: one sensor per 
   `sensor.dmytro_delivered_parcels_in_kyiv_1`. Its state is the number of
   parcels there; the `parcels` attribute lists their barcodes, `postcode` and `address`
   tell the branch.
+- `sensor.dmytro_incoming_parcels_in_transit` counts the parcels on their way to you,
+  whichever branch or door they go to. With branches picked in **Configure**, only the
+  ones going there count.
+- Both kinds have a `details` attribute: per parcel its number, status and status code,
+  when it was created and last updated, the sender and where from, the branch it goes
+  to, its type, declared value and what's left to pay. It isn't kept in history.
+- `sensor.dmytro_last_update` tells when Ukrposhta last answered.
+- A `ukrposhta_parcel_status` event fires when a parcel's status changes or a new one
+  shows up. Its data is the parcel's `details`, plus `entry_id`, `direction`
+  (`incoming` or `sent`) and `previous_status_code`. Statuses are remembered across
+  restarts, so a restart neither repeats nor misses an event.
 - A branch's sensor appears with its first parcel and stays after you pick everything
   up, as `unavailable` until the next one arrives.
 - **Configure** picks the branches to have sensors for. Pick none to have all of them.
-- While Ukrposhta doesn't answer, sensors keep the last known parcels for up to a day.
+- While Ukrposhta doesn't answer, sensors keep the last known parcels for up to a day,
+  also across a Home Assistant restart.
 
-Only incoming parcels that have arrived at a branch count (status `21700`, "Надходження
-до ВПЗ"). Parcels on the way, sent ones, deliveries to the door and picked-up ones don't.
+A branch's sensor counts only incoming parcels that have arrived there (status `21700`,
+"Надходження до ВПЗ"). Sent ones, deliveries to the door and picked-up ones don't count.
+
+Ukrposhta gives dates without a time zone. They match its UTC timestamps, so they're read
+as UTC.
+
+```yaml
+automation:
+  - alias: Parcel arrived
+    triggers:
+      - trigger: event
+        event_type: ukrposhta_parcel_status
+        event_data:
+          direction: incoming
+          status_code: "21700"
+    actions:
+      - action: notify.notify
+        data:
+          message: "{{ trigger.event.data.number }} from {{ trigger.event.data.sender }} is at {{ trigger.event.data.to }}"
+```
 
 ## Installation
 
@@ -44,6 +75,6 @@ for a new token; the integration just tries again.
 
 ## Diagnostics
 
-Diagnostics show the last HTTP status, how many records Ukrposhta returned, the token's
-expiry and a short fingerprint of it. They don't include the token, the client ID or
-any parcel.
+Diagnostics show the last HTTP status, how many records Ukrposhta returned, parcel
+counts and statuses, the token's expiry and a short fingerprint of it. They don't include
+the token, the client ID or any parcel.

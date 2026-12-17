@@ -1,4 +1,4 @@
-"""Tests for the branch sensors and the coordinator behind them."""
+"""Tests for the sensors and the coordinator behind them."""
 
 from __future__ import annotations
 
@@ -11,13 +11,14 @@ import pytest
 from pytest_homeassistant.common import async_fire_time_changed
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNAVAILABLE, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
     issue_registry as ir,
 )
+from homeassistant.util import dt as dt_util
 
 from custom_components.ukrposhta.const import DOMAIN, UPDATE_INTERVAL
 from custom_components.ukrposhta.diagnostics import (
@@ -28,7 +29,10 @@ from . import (
     ACCOUNT_ID,
     CLIENT_ID,
     IN_TRANSIT,
+    IN_TRANSIT_SENSOR,
+    KYIV_1,
     KYIV_SENSOR,
+    LAST_UPDATE_SENSOR,
     ODESA_5,
     ODESA_SENSOR,
     READY,
@@ -60,13 +64,21 @@ async def test_ready_parcels_per_branch(hass: HomeAssistant, api: FakeApi) -> No
     assert state.attributes["postcode"] == "01001"
     assert state.attributes["address"] == "вул. Хрещатик, 1"
     assert state.attributes["friendly_name"] == "Dmytro Delivered parcels in Kyiv 1"
+    [details] = state.attributes["details"]
+    assert details["number"] == "AA000000002UA"
+    assert details["status_code"] == "21700"
+    assert details["sender"] == "Shop"
 
     entity = er.async_get(hass).async_get(KYIV_SENSOR)
     assert entity.unique_id == f"{ACCOUNT_ID}_1001"
     device = dr.async_get(hass).async_get(entity.device_id)
     assert device.identifiers == {(DOMAIN, ACCOUNT_ID)}
     assert device.name == "Dmytro"
-    assert len(hass.states.async_entity_ids("sensor")) == 1
+    assert sorted(hass.states.async_entity_ids("sensor")) == [
+        KYIV_SENSOR,
+        IN_TRANSIT_SENSOR,
+        LAST_UPDATE_SENSOR,
+    ]
 
 
 async def test_in_transit_branch_gets_no_sensor(
@@ -74,7 +86,75 @@ async def test_in_transit_branch_gets_no_sensor(
 ) -> None:
     api.items = [shipment(IN_TRANSIT, branch=ODESA_5)]
     await setup_entry(hass)
-    assert hass.states.async_entity_ids("sensor") == []
+    assert hass.states.get(ODESA_SENSOR) is None
+    assert hass.states.get(IN_TRANSIT_SENSOR).state == "1"
+
+
+async def test_in_transit(
+    hass: HomeAssistant, api: FakeApi, freezer: FrozenDateTimeFactory
+) -> None:
+    entry = await setup_entry(hass)
+
+    state = hass.states.get(IN_TRANSIT_SENSOR)
+    assert state.state == "1"
+    assert state.attributes["parcels"] == ["AA000000001UA"]
+    assert state.attributes["details"][0]["status_code"] == "60501"
+    assert state.attributes["friendly_name"] == "Dmytro Incoming parcels in transit"
+    assert state.attributes["icon"] == "mdi:truck-delivery"
+    unique_id = er.async_get(hass).async_get(IN_TRANSIT_SENSOR).unique_id
+    assert unique_id == f"{ACCOUNT_ID}_incoming_parcels_in_transit"
+
+    # Sent ones and those that arrived don't count; door delivery does
+    api.items = [
+        shipment(IN_TRANSIT, barcode="AA1", owner="sender"),
+        shipment(IN_TRANSIT, barcode="AA2", category="arrivedToOffice"),
+        shipment(IN_TRANSIT, barcode="AA3", delivery_type="2", no_branch=True),
+    ]
+    await _poll(hass, freezer)
+    assert hass.states.get(IN_TRANSIT_SENSOR).attributes["parcels"] == ["AA3"]
+
+    # 0, not unavailable, once there are none
+    api.items = [READY]
+    await _poll(hass, freezer)
+    assert hass.states.get(IN_TRANSIT_SENSOR).state == "0"
+
+    # With branches picked, only parcels going to them count
+    api.items = [
+        shipment(IN_TRANSIT, barcode="AA1", branch=KYIV_1),
+        shipment(IN_TRANSIT, barcode="AA2", branch=ODESA_5),
+        shipment(IN_TRANSIT, barcode="AA3", no_branch=True),
+    ]
+    hass.config_entries.async_update_entry(entry, options={"branches": ["1001"]})
+    await hass.async_block_till_done()
+    assert hass.states.get(IN_TRANSIT_SENSOR).attributes["parcels"] == ["AA1"]
+
+
+async def test_last_update(
+    hass: HomeAssistant, api: FakeApi, freezer: FrozenDateTimeFactory
+) -> None:
+    await setup_entry(hass)
+    answered = dt_util.utcnow()
+    state = hass.states.get(LAST_UPDATE_SENSOR)
+    assert dt_util.parse_datetime(state.state) == answered.replace(microsecond=0)
+    assert state.attributes["device_class"] == "timestamp"
+    entity = er.async_get(hass).async_get(LAST_UPDATE_SENSOR)
+    assert entity.entity_category is EntityCategory.DIAGNOSTIC
+    assert entity.unique_id == f"{ACCOUNT_ID}_last_update"
+
+    # Through an outage it keeps the time of the last answer, past a day too
+    api.status = 503
+    await _poll(hass, freezer)
+    freezer.tick(timedelta(days=2))
+    await _poll(hass, freezer)
+    assert hass.states.get(KYIV_SENSOR).state == STATE_UNAVAILABLE
+    assert hass.states.get(IN_TRANSIT_SENSOR).state == STATE_UNAVAILABLE
+    state = hass.states.get(LAST_UPDATE_SENSOR)
+    assert dt_util.parse_datetime(state.state) == answered.replace(microsecond=0)
+
+    # And on a rejected token
+    api.status = 401
+    await _poll(hass, freezer)
+    assert hass.states.get(LAST_UPDATE_SENSOR).state != STATE_UNAVAILABLE
 
 
 async def test_counts_follow_parcels(
@@ -116,7 +196,7 @@ async def test_restart_keeps_sensors(
     assert state.state == STATE_UNAVAILABLE
     assert "restored" not in state.attributes
     assert (
-        len(er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)) == 1
+        len(er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)) == 3
     )
 
     api.items = [READY]
