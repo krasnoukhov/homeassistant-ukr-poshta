@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import logging
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ACCESS_TOKEN, CONF_CLIENT_ID, Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -14,9 +17,11 @@ from .coordinator import (
     UkrposhtaConfigEntry,
     UkrposhtaCoordinator,
     auth_failed,
-    branches_store,
+    entry_store,
     issue_id,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.SENSOR]
 
@@ -32,9 +37,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: UkrposhtaConfigEntry) ->
         async_get_clientsession(hass), token, entry.data[CONF_CLIENT_ID]
     )
     coordinator = UkrposhtaCoordinator(hass, entry, client)
-    await coordinator.async_load_branches()
-    # Auth failures start reauth; anything else retries the setup
-    await coordinator.async_config_entry_first_refresh()
+    await coordinator.async_load()
+    try:
+        # Auth failures start reauth
+        await coordinator.async_config_entry_first_refresh()
+    except ConfigEntryNotReady as err:
+        # Go on with the last known parcels, the coordinator keeps trying.
+        # With none, HA retries the setup.
+        if not coordinator.async_restore():
+            raise
+        _LOGGER.warning(
+            "Ukrposhta doesn't answer (%s), showing the parcels as of %s",
+            err,
+            coordinator.last_success,
+        )
     entry.runtime_data = coordinator
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -52,6 +68,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: UkrposhtaConfigEntry) -
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Forget the entry's branches and its repair."""
-    await branches_store(hass, entry).async_remove()
+    """Forget what the entry kept and its repair."""
+    await entry_store(hass, entry).async_remove()
     ir.async_delete_issue(hass, DOMAIN, issue_id(entry))

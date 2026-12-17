@@ -17,3 +17,7 @@ LOGIN_URL = "https://my.ukrposhta.ua/login"
 READY_CODES = frozenset({"21700"})
 # deliveryType "1" is "До відділення"; a ready parcel came with none at all
 BRANCH_DELIVERY_TYPES = frozenset({"", "1"})
+# status.category of a parcel on its way (another is "arrivedToOffice")
+IN_TRANSIT_CATEGORY = "inTransit"
+
+EVENT_PARCEL_STATUS = f"{DOMAIN}_parcel_status"

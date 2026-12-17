@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+import json
+
+import pytest
+
 from custom_components.ukrposhta.parcels import (
+    Branch,
+    Parcel,
     incoming_branches,
     parse_parcel,
     parse_parcels,
@@ -25,15 +32,77 @@ def test_fixture_maps() -> None:
     assert ready.branch.id == "1001"
     assert ready.branch.number == "01001"
     assert ready.branch.name == "Київ 1"
-    assert ready.branch.title == "Kyiv 1"
+    assert ready.branch.title == "Kyiv 01001"
     assert ready.branch.address == "вул. Хрещатик, 1"
+    assert ready.category == "arrivedToOffice"
     assert ready.ready
+    assert not ready.in_transit
 
     in_transit = parse_parcel(IN_TRANSIT)
     assert in_transit is not None
     assert in_transit.current_status == "60501"
+    assert in_transit.category == "inTransit"
     assert in_transit.destination_service == "branch"  # deliveryType "1"
     assert not in_transit.ready
+    assert in_transit.in_transit
+
+
+def test_details() -> None:
+    parcel = parse_parcel(READY)
+    assert parcel is not None
+    assert parcel.updated == datetime(2026, 1, 3, 8, 30, tzinfo=UTC)
+    assert parcel.details == {
+        "number": "AA000000002UA",
+        "status": "Надходження до ВПЗ",
+        "status_code": "21700",
+        "category": "arrivedToOffice",
+        "updated": "2026-01-03T08:30:00+00:00",
+        "created": "2025-12-20T09:00:00+00:00",
+        "sender": "Shop",
+        "from": "Shenzhen, Китай",
+        "to": "Kyiv 01001",
+        "postcode": "01001",
+        "type": "Дрібний пакет",
+        "declared_value": 250.5,
+        "to_pay": 0.0,
+    }
+
+
+def test_details_missing_fields() -> None:
+    item = shipment(no_branch=True)
+    data = item["shipment_data"]
+    data.update(
+        changeDate=None,
+        createDate="soon",
+        senderName=None,
+        senderCityName="",
+        declaredPrice=None,
+        paySumTotalRecipient="n/a",
+    )
+    parcel = parse_parcel(item)
+    assert parcel is not None
+    details = parcel.details
+    assert details["updated"] is None
+    assert details["created"] is None
+    assert details["sender"] is None
+    assert details["from"] == "Китай"
+    assert details["to"] is None
+    assert details["postcode"] is None
+    assert details["declared_value"] is None
+    assert details["to_pay"] is None
+
+
+def test_storage_round_trip() -> None:
+    parcels = parse_parcels([*SHIPMENTS, shipment(barcode="AA1", no_branch=True)])
+    stored = json.loads(json.dumps([p.as_dict() for p in parcels]))
+    assert [Parcel.from_dict(x) for x in stored] == parcels
+
+
+def test_in_transit_only_incoming() -> None:
+    sent = parse_parcel(shipment(IN_TRANSIT, owner="sender"))
+    assert sent is not None and not sent.in_transit
+    door = parse_parcel(shipment(IN_TRANSIT, delivery_type="2", no_branch=True))
+    assert door is not None and door.in_transit
 
 
 def test_only_ready_count() -> None:
@@ -108,3 +177,18 @@ def test_junk_skipped() -> None:
     assert parse_parcel(None) is None
     assert parse_parcel({"barcode": "AA1"}) is None
     assert parse_parcel({"shipment_data": {}}) is None
+
+
+@pytest.mark.parametrize(
+    ("name", "postcode", "title"),
+    [
+        ("Івано-Франківськ 26", "76026", "Ivano-Frankivsk 76026"),
+        ("Київ 150", "03150", "Kyiv 03150"),
+        ("Крихівці", "76495", "Krykhivtsi 76495"),
+        # A number that isn't the postcode's stays
+        ("Поштомат 123456", "76026", "Poshtomat 123456 76026"),
+        ("Київ 1", None, "Kyiv 1"),
+    ],
+)
+def test_branch_title(name: str, postcode: str | None, title: str) -> None:
+    assert Branch("1", postcode, name, None).title == title

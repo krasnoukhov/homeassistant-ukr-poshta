@@ -1,11 +1,16 @@
-"""Sensors: ready-to-pick-up parcels per branch."""
+"""Sensors: parcels ready at each branch, parcels on their way, last update."""
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity, SensorStateClass
-from homeassistant.const import Platform
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
@@ -17,8 +22,19 @@ from .coordinator import UkrposhtaConfigEntry, UkrposhtaCoordinator
 from .parcels import Branch, Parcel
 
 
-def _unique_id(coordinator: UkrposhtaCoordinator, branch_id: str) -> str:
-    return f"{coordinator.client.token.account_id}_{branch_id}"
+def _unique_id(coordinator: UkrposhtaCoordinator, key: str) -> str:
+    return f"{coordinator.client.token.account_id}_{key}"
+
+
+def device_name(title: str) -> str:
+    """The entry's name with the carrier, unless it has it.
+
+    Entity IDs start with it: without the carrier a Nova Poshta entry with the
+    same name takes them first ("Incoming parcels in transit", "Last update").
+    """
+    if any(x in title.casefold() for x in ("ukrposhta", "укрпошта")):
+        return title
+    return f"Ukrposhta {title}"
 
 
 async def async_setup_entry(
@@ -26,10 +42,12 @@ async def async_setup_entry(
     entry: UkrposhtaConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Add a sensor once its branch first has a ready parcel, and keep it."""
+    """Add a branch's sensor once it first has a ready parcel, and keep it."""
     coordinator = entry.runtime_data
     registry = er.async_get(hass)
     added: set[str] = set()
+
+    async_add_entities([InTransitSensor(coordinator), LastUpdateSensor(coordinator)])
 
     @callback
     def _add_new() -> None:
@@ -53,25 +71,54 @@ async def async_setup_entry(
     entry.async_on_unload(coordinator.async_add_listener(_add_new))
 
 
-class DeliveredParcelsSensor(CoordinatorEntity[UkrposhtaCoordinator], SensorEntity):
-    """Parcels waiting at a branch; unavailable while there are none."""
+class UkrposhtaSensor(CoordinatorEntity[UkrposhtaCoordinator], SensorEntity):
+    """A sensor of the account's device."""
 
     _attr_has_entity_name = True
-    _attr_icon = "mdi:package-down"
-    _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator: UkrposhtaCoordinator, branch: Branch) -> None:
+    def __init__(self, coordinator: UkrposhtaCoordinator, key: str) -> None:
         super().__init__(coordinator)
-        self._branch_id = branch.id
-        self._attr_name = f"Delivered parcels in {branch.title}"
-        self._attr_unique_id = _unique_id(coordinator, branch.id)
-        entry = coordinator.config_entry
+        self._attr_unique_id = _unique_id(coordinator, key)
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.client.token.account_id)},
-            name=entry.title,
+            name=device_name(coordinator.config_entry.title),
             manufacturer="Ukrposhta",
             entry_type=DeviceEntryType.SERVICE,
         )
+
+
+class ParcelsSensor(UkrposhtaSensor):
+    """Counts parcels; lists their numbers and details."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    # One entry per parcel is too much to keep with every state change
+    _unrecorded_attributes = frozenset({"details"})
+
+    @property
+    def _parcels(self) -> list[Parcel]:
+        raise NotImplementedError
+
+    @property
+    def native_value(self) -> int:
+        return len(self._parcels)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "parcels": [parcel.number for parcel in self._parcels],
+            "details": [parcel.details for parcel in self._parcels],
+        }
+
+
+class DeliveredParcelsSensor(ParcelsSensor):
+    """Parcels waiting at a branch; unavailable while there are none."""
+
+    _attr_icon = "mdi:package-down"
+
+    def __init__(self, coordinator: UkrposhtaCoordinator, branch: Branch) -> None:
+        super().__init__(coordinator, branch.id)
+        self._branch_id = branch.id
+        self._attr_name = f"Delivered parcels in {branch.title}"
 
     @property
     def _parcels(self) -> list[Parcel]:
@@ -87,14 +134,48 @@ class DeliveredParcelsSensor(CoordinatorEntity[UkrposhtaCoordinator], SensorEnti
         )
 
     @property
-    def native_value(self) -> int:
-        return len(self._parcels)
-
-    @property
     def extra_state_attributes(self) -> dict[str, Any]:
         branch = self.coordinator.known_branches[self._branch_id]
         return {
-            "parcels": [parcel.number for parcel in self._parcels],
+            **super().extra_state_attributes,
             "postcode": branch.number,
             "address": branch.address,
         }
+
+
+class InTransitSensor(ParcelsSensor):
+    """Incoming parcels on their way, 0 rather than unavailable."""
+
+    _attr_icon = "mdi:truck-delivery"
+    _attr_name = "Incoming parcels in transit"
+
+    def __init__(self, coordinator: UkrposhtaCoordinator) -> None:
+        super().__init__(coordinator, "incoming_parcels_in_transit")
+
+    @property
+    def _parcels(self) -> list[Parcel]:
+        return self.coordinator.in_transit
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.fresh
+
+
+class LastUpdateSensor(UkrposhtaSensor):
+    """When Ukrposhta last answered: how old the other sensors' parcels are."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_name = "Last update"
+
+    def __init__(self, coordinator: UkrposhtaCoordinator) -> None:
+        super().__init__(coordinator, "last_update")
+
+    @property
+    def available(self) -> bool:
+        """Stays past STALE_AFTER and on a rejected token: that's when it helps."""
+        return self.coordinator.last_success is not None
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self.coordinator.last_success
