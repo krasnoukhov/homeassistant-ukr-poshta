@@ -19,6 +19,14 @@
           "access_token": "A_JWT",
           "client_id": "A_CLIENT_ID"
         }
+      },
+      "reconfigure": {
+        "title": "Замінити токен Укрпошти",
+        "description": "Вставте новіший токен для **{name}**, наприклад до того, як чинний спливе.\n\n1. Увійдіть на [my.ukrposhta.ua]({login_url}) за номером телефону та SMS-кодом.\n2. Відкрийте інструменти розробника в браузері → **Application** → **Local storage** → `my.ukrposhta.ua`.\n3. Скопіюйте сюди значення `flutter.A_JWT` та `flutter.A_CLIENT_ID`.",
+        "data": {
+          "access_token": "A_JWT",
+          "client_id": "A_CLIENT_ID"
+        }
       }
     },
     "error": {
@@ -34,7 +42,8 @@
     "abort": {
       "already_configured": "Цей акаунт Укрпошти вже налаштовано.",
       "reauth_successful": "Вхід оновлено.",
-      "wrong_account": "Цей токен належить іншому акаунту Укрпошти."
+      "wrong_account": "Цей токен належить іншому акаунту Укрпошти.",
+      "reconfigure_successful": "Токен замінено."
     }
   },
   "options": {
@@ -59,6 +68,10 @@
     "reauth_required": {
       "title": "Увійдіть в Укрпошту знову для {name}",
       "description": "Укрпошта більше не приймає токен **{name}**, тож посилки не оновлюються.\n\nУвійдіть на [my.ukrposhta.ua]({login_url}) за номером телефону та SMS-кодом, потім відкрийте **Налаштування → Пристрої та служби → Ukrposhta**, виберіть **Переналаштувати** і вставте нові `flutter.A_JWT` та `flutter.A_CLIENT_ID` з local storage браузера."
+    },
+    "token_expiring": {
+      "title": "Токен Укрпошти для {name} спливає {date}",
+      "description": "Токен Укрпошти **{name}** діє до {date}, а потім посилки перестануть оновлюватися.\n\nУвійдіть на [my.ukrposhta.ua]({login_url}) за номером телефону та SMS-кодом. Потім відкрийте **Налаштування → Пристрої та служби → Ukrposhta**, у меню ⋮ запису **{name}** виберіть **Переналаштувати** і вставте нові `flutter.A_JWT` та `flutter.A_CLIENT_ID` з local storage браузера. Попередження зникне, щойно новий токен буде збережено."
     }
   }
 }

@@ -19,6 +19,14 @@
           "access_token": "A_JWT",
           "client_id": "A_CLIENT_ID"
         }
+      },
+      "reconfigure": {
+        "title": "Replace the Ukrposhta token",
+        "description": "Paste a newer token for **{name}**, for example before the current one ends.\n\n1. Sign in at [my.ukrposhta.ua]({login_url}) with your phone number and the SMS code.\n2. Open the browser's developer tools → **Application** → **Local storage** → `my.ukrposhta.ua`.\n3. Copy the values of `flutter.A_JWT` and `flutter.A_CLIENT_ID` here.",
+        "data": {
+          "access_token": "A_JWT",
+          "client_id": "A_CLIENT_ID"
+        }
       }
     },
     "error": {
@@ -34,7 +42,8 @@
     "abort": {
       "already_configured": "This Ukrposhta account is already set up.",
       "reauth_successful": "Signed in again.",
-      "wrong_account": "This token belongs to another Ukrposhta account."
+      "wrong_account": "This token belongs to another Ukrposhta account.",
+      "reconfigure_successful": "Token replaced."
     }
   },
   "options": {
@@ -59,6 +68,10 @@
     "reauth_required": {
       "title": "Sign in to Ukrposhta again for {name}",
       "description": "Ukrposhta no longer accepts the token of **{name}**, so its parcels aren't updated.\n\nSign in at [my.ukrposhta.ua]({login_url}) with your phone number and the SMS code, then open **Settings → Devices & services → Ukrposhta**, choose **Reconfigure** and paste the new `flutter.A_JWT` and `flutter.A_CLIENT_ID` from the browser's local storage."
+    },
+    "token_expiring": {
+      "title": "Ukrposhta token for {name} ends on {date}",
+      "description": "The Ukrposhta token of **{name}** ends on {date}, and then its parcels stop updating.\n\nSign in at [my.ukrposhta.ua]({login_url}) with your phone number and the SMS code. Then open **Settings → Devices & services → Ukrposhta**, choose **Reconfigure** in the ⋮ menu of **{name}** and paste the new `flutter.A_JWT` and `flutter.A_CLIENT_ID` from the browser's local storage. This warning goes away once the new token is in."
     }
   }
 }

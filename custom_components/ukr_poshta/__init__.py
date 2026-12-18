@@ -18,6 +18,7 @@ from .coordinator import (
     UkrposhtaCoordinator,
     auth_failed,
     entry_store,
+    expiry_issue_id,
     issue_id,
 )
 
@@ -71,3 +72,4 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Forget what the entry kept and its repair."""
     await entry_store(hass, entry).async_remove()
     ir.async_delete_issue(hass, DOMAIN, issue_id(entry))
+    ir.async_delete_issue(hass, DOMAIN, expiry_issue_id(entry))
