@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from datetime import UTC, datetime
 from typing import Any
 
 from translitua import UkrainianKMU, translit
 
-from .const import BRANCH_DELIVERY_TYPES, IN_TRANSIT_CATEGORY, READY_CODES
+from .const import (
+    BRANCH_DELIVERY_TYPES,
+    CATEGORY_ENGLISH,
+    CREATED_CATEGORY,
+    IN_TRANSIT_CATEGORY,
+    READY_CODES,
+)
 
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
@@ -59,6 +65,11 @@ class Parcel:
     kind: str | None = None
     declared_value: float | None = None
     to_pay: float | None = None
+    # planDateDelivery
+    expected: datetime | None = None
+    recipient: str | None = None
+    # Where a parcel without a branch yet goes: city and postcode
+    destination: str | None = None
 
     @property
     def key(self) -> str:
@@ -81,19 +92,29 @@ class Parcel:
         return self.owner_role == "recipient" and self.category == IN_TRANSIT_CATEGORY
 
     @property
-    def details(self) -> dict[str, Any]:
+    def to_send(self) -> bool:
+        """Made in the account, not handed over yet."""
+        return self.owner_role == "sender" and self.category == CREATED_CATEGORY
+
+    def details(self, english: bool = False) -> dict[str, Any]:
         """What the sensors' details attribute and the status event show."""
         branch = self.branch
+        status, origin = self.status_name, self.origin
+        if english:
+            status = CATEGORY_ENGLISH.get(self.category, status)
+            origin = translit(origin, UkrainianKMU) if origin else None
         return {
             "number": self.number,
-            "status": self.status_name,
+            "status": status,
             "status_code": self.current_status,
             "category": self.category,
             "updated": _iso(self.updated),
             "created": _iso(self.created),
+            "expected": _iso(self.expected),
             "sender": self.sender,
-            "from": self.origin,
-            "to": branch.title if branch else None,
+            "recipient": self.recipient,
+            "from": origin,
+            "to": branch.title if branch else self.destination,
             "postcode": branch.number if branch else None,
             "type": self.kind,
             "declared_value": self.declared_value,
@@ -104,21 +125,24 @@ class Parcel:
         """For storage."""
         return {
             **asdict(self),
-            "updated": _iso(self.updated),
-            "created": _iso(self.created),
+            **{key: _iso(getattr(self, key)) for key in DATES},
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Parcel:
+        # Skips what older versions stored and this one doesn't have
+        known = {field.name for field in fields(cls)}
         branch = data.get("branch")
         return cls(
             **{
-                **data,
+                **{key: value for key, value in data.items() if key in known},
                 "branch": Branch(**branch) if branch else None,
-                "updated": _from_iso(data.get("updated")),
-                "created": _from_iso(data.get("created")),
+                **{key: _from_iso(data.get(key)) for key in DATES},
             }
         )
+
+
+DATES = ("updated", "created", "expected")
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -195,6 +219,14 @@ def parse_parcel(item: Any) -> Parcel | None:
         for x in (_str(data.get("senderCityName")), _str(data.get("senderCountryName")))
         if x
     )
+    destination = " ".join(
+        x
+        for x in (
+            _str(data.get("recipientCityName")),
+            _str(data.get("recipientPostCode")),
+        )
+        if x
+    )
     return Parcel(
         id=parcel_id,
         number=number,
@@ -213,6 +245,9 @@ def parse_parcel(item: Any) -> Parcel | None:
         kind=_str(data.get("typeName")) or None,
         declared_value=_amount(data.get("declaredPrice")),
         to_pay=_amount(data.get("paySumTotalRecipient")),
+        expected=_date(data.get("planDateDelivery")),
+        recipient=_str(data.get("recipientName")) or None,
+        destination=translit(destination, UkrainianKMU) if destination else None,
     )
 
 

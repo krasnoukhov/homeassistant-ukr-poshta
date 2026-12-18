@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.ukr_poshta.const import CONF_BRANCHES, DOMAIN
+from custom_components.ukr_poshta.const import CONF_BRANCHES, CONF_ENGLISH, DOMAIN
 
 from . import (
     ACCOUNT_ID,
@@ -50,6 +50,8 @@ async def test_setup(hass: HomeAssistant, api: FakeApi) -> None:
     assert result["title"] == "Dmytro"
     assert result["data"] == {CONF_ACCESS_TOKEN: TOKEN, CONF_CLIENT_ID: CLIENT_ID}
     assert result["result"].unique_id == ACCOUNT_ID
+    # English unless Home Assistant speaks Ukrainian
+    assert result["result"].options == {CONF_ENGLISH: True}
     # Checked with one read-only request, then the entry's first refresh
     assert api.requests[0].query["skip"] == "0"
     await hass.async_block_till_done()
@@ -171,7 +173,8 @@ async def test_reauth_rejected_token(hass: HomeAssistant, api: FakeApi) -> None:
 
 
 def _options(result) -> dict[str, str]:
-    [selector] = result["data_schema"].schema.values()
+    schema = result["data_schema"].schema
+    [selector] = [value for key, value in schema.items() if key == CONF_BRANCHES]
     return {x["value"]: x["label"] for x in selector.config["options"]}
 
 
@@ -191,7 +194,7 @@ async def test_options(hass: HomeAssistant, api: FakeApi) -> None:
         result["flow_id"], {CONF_BRANCHES: ["5005"]}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_BRANCHES: ["5005"]}
+    assert entry.options == {CONF_BRANCHES: ["5005"], CONF_ENGLISH: False}
 
 
 async def test_options_keep_unknown_pick(hass: HomeAssistant, api: FakeApi) -> None:
@@ -206,3 +209,9 @@ async def test_options_not_loaded(hass: HomeAssistant, api: FakeApi) -> None:
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "not_loaded"
+
+
+async def test_new_entry_in_ukrainian(hass: HomeAssistant, api: FakeApi) -> None:
+    hass.config.language = "uk"
+    result = await _user_step(hass, TOKEN, CLIENT_ID)
+    assert result["result"].options == {CONF_ENGLISH: False}
