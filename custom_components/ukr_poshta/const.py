@@ -30,4 +30,8 @@ CATEGORY_ENGLISH = {
     "shipped": "Received",
 }
 
+# Office type of a parcel locker (поштомат) in get_postoffices and in a
+# parcel's ForbiddenDepartmentTypes
+LOCKER_OFFICE_TYPE = "П-т"
+
 EVENT_PARCEL_STATUS = f"{DOMAIN}_parcel_status"

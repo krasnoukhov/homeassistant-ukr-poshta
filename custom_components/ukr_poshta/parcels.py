@@ -14,6 +14,7 @@ from .const import (
     CATEGORY_ENGLISH,
     CREATED_CATEGORY,
     IN_TRANSIT_CATEGORY,
+    LOCKER_OFFICE_TYPE,
     READY_CODES,
 )
 
@@ -71,6 +72,8 @@ class Parcel:
     recipient: str | None = None
     # Where a parcel without a branch yet goes: city and postcode
     destination: str | None = None
+    # Where Ukrposhta lets it be redirected now: branch, locker, address
+    redirect_to: tuple[str, ...] = ()
 
     @property
     def key(self) -> str:
@@ -120,6 +123,7 @@ class Parcel:
             "type": self.kind,
             "declared_value": self.declared_value,
             "to_pay": self.to_pay,
+            "redirect_to": list(self.redirect_to),
         }
 
     def as_dict(self) -> dict[str, Any]:
@@ -138,6 +142,7 @@ class Parcel:
             **{
                 **{key: value for key, value in data.items() if key in known},
                 "branch": Branch(**branch) if branch else None,
+                "redirect_to": tuple(data.get("redirect_to") or ()),
                 **{key: _from_iso(data.get(key)) for key in DATES},
             }
         )
@@ -200,6 +205,24 @@ def _branch(data: dict[str, Any]) -> Branch | None:
     )
 
 
+def _redirect_to(item: dict[str, Any]) -> tuple[str, ...]:
+    """From shipmentManagmentTest.redirection, the app's own check."""
+    checks = item.get("shipmentManagmentTest")
+    rule = checks.get("redirection") if isinstance(checks, dict) else None
+    if not isinstance(rule, dict) or rule.get("IsAllowed") is not True:
+        return ()
+    forbidden = rule.get("ForbiddenDepartmentTypes")
+    forbidden = forbidden if isinstance(forbidden, list) else []
+    result = []
+    if rule.get("AllowPostoffice") is True:
+        result.append("branch")
+        if LOCKER_OFFICE_TYPE not in forbidden:
+            result.append("locker")
+    if rule.get("AllowAddress") is True:
+        result.append("address")
+    return tuple(result)
+
+
 def parse_parcel(item: Any) -> Parcel | None:
     """Map one shipment; None for what isn't one or was deleted."""
     if not isinstance(item, dict) or item.get("isDelete") is True:
@@ -254,6 +277,7 @@ def parse_parcel(item: Any) -> Parcel | None:
         expected=_date(data.get("planDateDelivery")),
         recipient=_name(data.get("recipientName")) or None,
         destination=translit(destination, UkrainianKMU) if destination else None,
+        redirect_to=_redirect_to(item),
     )
 
 

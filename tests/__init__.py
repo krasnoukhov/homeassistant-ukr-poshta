@@ -2,7 +2,8 @@
 
 fixtures/shipments.json is a real response with every value but statuses and
 types replaced: AA000000001UA is in transit (60501), AA000000002UA waits at
-Київ 1 (21700). Both go to Київ 1, from "Shop" in Shenzhen.
+Київ 1 (21700). Both go to Київ 1, from "Shop" in Shenzhen. Both can be
+redirected to a branch; lockers and PUDO points are forbidden for the first.
 """
 
 from __future__ import annotations
