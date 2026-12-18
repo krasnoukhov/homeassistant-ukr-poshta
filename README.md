@@ -20,8 +20,10 @@ and the ones still on their way.
 - All of them have a `details` attribute: per parcel its number, status and status code,
   when it was created, last updated and is `expected` (Ukrposhta's planned delivery),
   the sender and recipient, where from, the branch it goes to (or the city and postcode
-  while there's no branch yet), its type, declared value and what's left to pay. It
-  isn't kept in history. The two sensors above also have `next_expected`, the earliest
+  while there's no branch yet), its type, declared value and what's left to pay, and
+  `redirect_to`: where Ukrposhta lets you redirect it right now (`branch`, `locker`,
+  `address`; empty when it doesn't), as its app checks. Redirecting itself is done in the
+  app, and it's paid. It isn't kept in history. The two sensors above also have `next_expected`, the earliest
   expected delivery. Ukrposhta has no contents description, nor storage or return
   dates, in what it lists.
 - `sensor.ukr_poshta_dmytro_last_update` tells when Ukrposhta last answered.

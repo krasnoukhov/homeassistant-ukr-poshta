@@ -67,6 +67,7 @@ def test_details() -> None:
         "type": "Дрібний пакет",
         "declared_value": 250.5,
         "to_pay": 0.0,
+        "redirect_to": ["branch", "locker"],
     }
 
 
@@ -229,7 +230,39 @@ def test_to_send() -> None:
 
 def test_restores_older_snapshot() -> None:
     data = parse_parcel(READY).as_dict()
-    for key in ("expected", "recipient", "destination"):
+    for key in ("expected", "recipient", "destination", "redirect_to"):
         del data[key]
     data["gone"] = 1
-    assert Parcel.from_dict(data).ready
+    restored = Parcel.from_dict(data)
+    assert restored.ready
+    assert restored.redirect_to == ()
+
+
+def _redirection(item: dict, **rule: object) -> dict:
+    item["shipmentManagmentTest"]["redirection"].update(rule)
+    return item
+
+
+@pytest.mark.parametrize(
+    ("rule", "expected"),
+    [
+        ({}, ("branch",)),  # the fixture: lockers forbidden
+        ({"ForbiddenDepartmentTypes": []}, ("branch", "locker")),
+        ({"ForbiddenDepartmentTypes": None}, ("branch", "locker")),
+        ({"AllowAddress": True}, ("branch", "address")),
+        ({"AllowPostoffice": False}, ()),
+        ({"IsAllowed": False}, ()),
+        ({"IsAllowed": None}, ()),
+    ],
+)
+def test_redirect_to(rule: dict, expected: tuple[str, ...]) -> None:
+    parcel = parse_parcel(_redirection(shipment(IN_TRANSIT), **rule))
+    assert parcel.redirect_to == expected
+    assert parcel.details()["redirect_to"] == list(expected)
+
+
+@pytest.mark.parametrize("checks", [None, {}, {"redirection": None}, "x"])
+def test_redirect_to_missing(checks: object) -> None:
+    item = shipment(IN_TRANSIT)
+    item["shipmentManagmentTest"] = checks
+    assert parse_parcel(item).redirect_to == ()

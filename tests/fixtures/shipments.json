@@ -293,8 +293,8 @@
         "AllowAddress": false,
         "AllowPostoffice": true,
         "ForbiddenDepartmentTypes": [
-          "x",
-          "x"
+          "PUDO",
+          "П-т"
         ],
         "IsAllowed": true,
         "ErrorMessage": null
