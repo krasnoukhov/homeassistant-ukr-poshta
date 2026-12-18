@@ -151,6 +151,26 @@ class UkrposhtaConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={"login_url": LOGIN_URL, "name": entry.title},
         )
 
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Paste a newer token, e.g. before the current one ends."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            token, data, errors = await _async_validate(self.hass, user_input)
+            if token is not None:
+                await self.async_set_unique_id(token.account_id)
+                self._abort_if_unique_id_mismatch(reason="wrong_account")
+                return self.async_update_reload_and_abort(entry, data=data)
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=TOKEN_SCHEMA,
+            errors=errors,
+            description_placeholders={"login_url": LOGIN_URL, "name": entry.title},
+        )
+
 
 class UkrposhtaOptionsFlow(OptionsFlow):
     """Pick the branches to have sensors for, and the language."""

@@ -10,6 +10,8 @@ CONF_ENGLISH = "english"
 UPDATE_INTERVAL = timedelta(minutes=15)
 # Keep the last known parcels through outages up to this long
 STALE_AFTER = timedelta(days=1)
+# Warn this long before the token ends
+EXPIRY_WARNING = timedelta(days=14)
 
 LOGIN_URL = "https://my.ukrposhta.ua/login"
 

@@ -99,10 +99,12 @@ as the [my.ukrposhta.ua](https://my.ukrposhta.ua/login) web app, with that app's
 The integration never asks for your password and never signs in by itself. It only
 reads the shipment list, every 15 minutes.
 
-The token lasts about a year. When it expires, or Ukrposhta stops accepting it, Home
-Assistant shows a repair and asks to sign in again: repeat the steps above and paste the
-new values under **Reconfigure**. Network errors and Ukrposhta's own outages don't ask
-for a new token; the integration just tries again.
+The token lasts about a year. Two weeks before it ends, a repair says on which day, while
+the parcels keep updating: repeat the steps above and paste the new values under
+**Reconfigure** (in the entry's ⋮ menu), and the warning goes away. When the token has
+ended, or Ukrposhta stops accepting it, Home Assistant shows a repair and asks to sign in
+again the same way. Network errors and Ukrposhta's own outages don't ask for a new
+token; the integration just tries again.
 
 ## Diagnostics
 

@@ -21,6 +21,7 @@ from .const import (
     CONF_ENGLISH,
     DOMAIN,
     EVENT_PARCEL_STATUS,
+    EXPIRY_WARNING,
     LOGIN_URL,
     STALE_AFTER,
     UPDATE_INTERVAL,
@@ -38,6 +39,10 @@ SAVE_INTERVAL = timedelta(hours=1)
 
 def issue_id(entry: ConfigEntry) -> str:
     return f"reauth_{entry.entry_id}"
+
+
+def expiry_issue_id(entry: ConfigEntry) -> str:
+    return f"token_expiring_{entry.entry_id}"
 
 
 def entry_store(hass: HomeAssistant, entry: ConfigEntry) -> Store[dict]:
@@ -147,7 +152,32 @@ class UkrposhtaCoordinator(DataUpdateCoordinator[list[Parcel]]):
         self.last_success = dt_util.parse_datetime(answered)
         return True
 
+    @callback
+    def _check_expiry(self) -> None:
+        """Warn EXPIRY_WARNING ahead of the token's end; a newer token clears it."""
+        entry = self.config_entry
+        expires = self.client.token.expires
+        left = expires - dt_util.utcnow()
+        # Once it has ended the reauth repair takes over
+        if left > EXPIRY_WARNING or left <= timedelta(0):
+            ir.async_delete_issue(self.hass, DOMAIN, expiry_issue_id(entry))
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            expiry_issue_id(entry),
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="token_expiring",
+            translation_placeholders={
+                "name": entry.title,
+                "date": dt_util.as_local(expires).date().isoformat(),
+                "login_url": LOGIN_URL,
+            },
+        )
+
     async def _async_update_data(self) -> list[Parcel]:
+        self._check_expiry()
         try:
             items = await self.client.async_get_shipments()
         except AuthFailed as err:
