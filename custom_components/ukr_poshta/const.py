@@ -5,6 +5,7 @@ from datetime import timedelta
 DOMAIN = "ukr_poshta"
 
 CONF_BRANCHES = "branches"
+CONF_ENGLISH = "english"
 
 UPDATE_INTERVAL = timedelta(minutes=15)
 # Keep the last known parcels through outages up to this long
@@ -19,5 +20,14 @@ READY_CODES = frozenset({"21700"})
 BRANCH_DELIVERY_TYPES = frozenset({"", "1"})
 # status.category of a parcel on its way (another is "arrivedToOffice")
 IN_TRANSIT_CATEGORY = "inTransit"
+# status.category of one made in the account, not handed over ("Створено")
+CREATED_CATEGORY = "created"
+# Ukrposhta speaks only Ukrainian: English by status.category, the rest stays
+CATEGORY_ENGLISH = {
+    CREATED_CATEGORY: "Created",
+    IN_TRANSIT_CATEGORY: "On the way",
+    "arrivedToOffice": "Arrived at the branch",
+    "shipped": "Received",
+}
 
 EVENT_PARCEL_STATUS = f"{DOMAIN}_parcel_status"

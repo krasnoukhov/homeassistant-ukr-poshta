@@ -37,6 +37,7 @@ KYIV_SENSOR = "sensor.ukr_poshta_dmytro_delivered_parcels_in_kyiv_01001"
 ODESA_SENSOR = "sensor.ukr_poshta_dmytro_delivered_parcels_in_odesa_65005"
 IN_TRANSIT_SENSOR = "sensor.ukr_poshta_dmytro_incoming_parcels_in_transit"
 LAST_UPDATE_SENSOR = "sensor.ukr_poshta_dmytro_last_update"
+TO_SEND_SENSOR = "sensor.ukr_poshta_dmytro_parcels_to_send"
 
 
 def _b64(data: dict[str, Any]) -> str:

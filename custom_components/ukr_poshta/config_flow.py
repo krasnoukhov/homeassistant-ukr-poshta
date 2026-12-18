@@ -39,7 +39,7 @@ from .api import (
     clean,
     decode_token,
 )
-from .const import CONF_BRANCHES, DOMAIN, LOGIN_URL
+from .const import CONF_BRANCHES, CONF_ENGLISH, DOMAIN, LOGIN_URL
 from .coordinator import issue_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -111,7 +111,11 @@ class UkrposhtaConfigFlow(ConfigFlow, domain=DOMAIN):
             if token is not None:
                 await self.async_set_unique_id(token.account_id)
                 self._abort_if_unique_id_configured()
-                return self.async_create_entry(title=user_input[CONF_NAME], data=data)
+                return self.async_create_entry(
+                    title=user_input[CONF_NAME],
+                    data=data,
+                    options={CONF_ENGLISH: self.hass.config.language != "uk"},
+                )
 
         return self.async_show_form(
             step_id="user",
@@ -149,14 +153,17 @@ class UkrposhtaConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class UkrposhtaOptionsFlow(OptionsFlow):
-    """Pick the branches to have sensors for."""
+    """Pick the branches to have sensors for, and the language."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(
-                data={CONF_BRANCHES: user_input.get(CONF_BRANCHES, [])}
+                data={
+                    CONF_BRANCHES: user_input.get(CONF_BRANCHES, []),
+                    CONF_ENGLISH: user_input.get(CONF_ENGLISH, False),
+                }
             )
 
         entry = self.config_entry
@@ -189,7 +196,10 @@ class UkrposhtaOptionsFlow(OptionsFlow):
                             multiple=True,
                             mode=SelectSelectorMode.LIST,
                         )
-                    )
+                    ),
+                    vol.Optional(
+                        CONF_ENGLISH, default=entry.options.get(CONF_ENGLISH, False)
+                    ): bool,
                 }
             ),
         )

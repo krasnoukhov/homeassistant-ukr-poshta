@@ -15,17 +15,28 @@ and the ones still on their way.
 - `sensor.ukr_poshta_dmytro_incoming_parcels_in_transit` counts the parcels on their way
   to you, whichever branch or door they go to. With branches picked in **Configure**,
   only the ones going there count.
-- Both kinds have a `details` attribute: per parcel its number, status and status code,
-  when it was created and last updated, the sender and where from, the branch it goes
-  to, its type, declared value and what's left to pay. It isn't kept in history.
+- `sensor.ukr_poshta_dmytro_parcels_to_send` counts the parcels made in your account
+  (status group `created`, "Створено") that you haven't handed over yet.
+- All of them have a `details` attribute: per parcel its number, status and status code,
+  when it was created, last updated and is `expected` (Ukrposhta's planned delivery),
+  the sender and recipient, where from, the branch it goes to (or the city and postcode
+  while there's no branch yet), its type, declared value and what's left to pay. It
+  isn't kept in history. The two sensors above also have `next_expected`, the earliest
+  expected delivery. Ukrposhta has no contents description, nor storage or return
+  dates, in what it lists.
 - `sensor.ukr_poshta_dmytro_last_update` tells when Ukrposhta last answered.
 - A `ukr_poshta_parcel_status` event fires when a parcel's status changes or a new one
   shows up. Its data is the parcel's `details`, plus `entry_id`, `direction`
   (`incoming` or `sent`) and `previous_status_code`. Statuses are remembered across
   restarts, so a restart neither repeats nor misses an event.
 - A branch's sensor appears with its first parcel and stays after you pick everything
-  up, as `unavailable` until the next one arrives.
-- **Configure** picks the branches to have sensors for. Pick none to have all of them.
+  up, at 0 until the next one arrives.
+- **Configure** picks the branches to have sensors for (none picks all of them), and
+  **Show in English**. Ukrposhta speaks only Ukrainian, so the English status is by its
+  status group (created, on the way, arrived at the branch, received), less detailed
+  than its own names; a group without English keeps the Ukrainian name. Where parcels
+  come from is in Latin letters. It starts on for a new entry when Home Assistant isn't
+  set to Ukrainian.
 - While Ukrposhta doesn't answer, sensors keep the last known parcels for up to a day,
   also across a Home Assistant restart.
 

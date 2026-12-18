@@ -18,6 +18,7 @@ from homeassistant.util import dt as dt_util
 from .api import AuthFailed, UkrposhtaClient, UkrposhtaError
 from .const import (
     CONF_BRANCHES,
+    CONF_ENGLISH,
     DOMAIN,
     EVENT_PARCEL_STATUS,
     LOGIN_URL,
@@ -92,6 +93,14 @@ class UkrposhtaCoordinator(DataUpdateCoordinator[list[Parcel]]):
 
     def is_tracked(self, branch_id: str) -> bool:
         return not self.tracked or branch_id in self.tracked
+
+    @property
+    def english(self) -> bool:
+        return bool(self.config_entry.options.get(CONF_ENGLISH, False))
+
+    @property
+    def to_send(self) -> list[Parcel]:
+        return [parcel for parcel in self.data or [] if parcel.to_send]
 
     @property
     def fresh(self) -> bool:
@@ -181,7 +190,7 @@ class UkrposhtaCoordinator(DataUpdateCoordinator[list[Parcel]]):
                     if parcel.owner_role == "recipient"
                     else "sent",
                     "previous_status_code": before,
-                    **parcel.details,
+                    **parcel.details(self.english),
                 },
             )
 

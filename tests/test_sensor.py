@@ -20,7 +20,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.util import dt as dt_util
 
-from custom_components.ukr_poshta.const import DOMAIN, UPDATE_INTERVAL
+from custom_components.ukr_poshta.const import CONF_ENGLISH, DOMAIN, UPDATE_INTERVAL
 from custom_components.ukr_poshta.diagnostics import (
     async_get_config_entry_diagnostics,
 )
@@ -37,6 +37,7 @@ from . import (
     ODESA_5,
     ODESA_SENSOR,
     READY,
+    TO_SEND_SENSOR,
     TOKEN,
     make_token,
     setup_entry,
@@ -81,6 +82,7 @@ async def test_ready_parcels_per_branch(hass: HomeAssistant, api: FakeApi) -> No
         KYIV_SENSOR,
         IN_TRANSIT_SENSOR,
         LAST_UPDATE_SENSOR,
+        TO_SEND_SENSOR,
     ]
 
 
@@ -173,11 +175,11 @@ async def test_counts_follow_parcels(
     assert hass.states.get(KYIV_SENSOR).state == "2"
     assert hass.states.get(ODESA_SENSOR).state == "1"
 
-    # All picked up: the sensors stay, unavailable
+    # All picked up: the sensors stay, at 0
     api.items = [IN_TRANSIT]
     await _poll(hass, freezer)
-    assert hass.states.get(KYIV_SENSOR).state == STATE_UNAVAILABLE
-    assert hass.states.get(ODESA_SENSOR).state == STATE_UNAVAILABLE
+    assert hass.states.get(KYIV_SENSOR).state == "0"
+    assert hass.states.get(ODESA_SENSOR).state == "0"
     assert er.async_get(hass).async_get(KYIV_SENSOR) is not None
 
     api.items = [READY]
@@ -198,10 +200,10 @@ async def test_restart_keeps_sensors(
     await hass.async_block_till_done()
 
     state = hass.states.get(KYIV_SENSOR)
-    assert state.state == STATE_UNAVAILABLE
+    assert state.state == "0"
     assert "restored" not in state.attributes
     assert (
-        len(er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)) == 3
+        len(er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)) == 4
     )
 
     api.items = [READY]
@@ -364,3 +366,28 @@ def test_device_name(title: str, name: str) -> None:
 )
 def test_object_id(title: str, expected: str) -> None:
     assert object_id(title, "Last update") == expected
+
+
+async def test_to_send(hass: HomeAssistant, api: FakeApi) -> None:
+    """A draft made in the account: counted to send, no branch, not incoming."""
+    draft = shipment(
+        barcode="0500000000001", owner="sender", category="created", no_branch=True
+    )
+    draft["shipment_data"]["planDateDelivery"] = "2026-12-21 12:10:00"
+    api.items.append(draft)
+    await setup_entry(hass)
+
+    state = hass.states.get(TO_SEND_SENSOR)
+    assert state.state == "1"
+    assert state.attributes["parcels"] == ["0500000000001"]
+    assert state.attributes["next_expected"] == "2026-12-21T12:10:00+00:00"
+    assert state.attributes["icon"] == "mdi:package-variant-closed"
+    assert hass.states.get(IN_TRANSIT_SENSOR).state == "1"
+
+
+async def test_english(hass: HomeAssistant, api: FakeApi) -> None:
+    entry = await setup_entry(hass)
+    hass.config_entries.async_update_entry(entry, options={CONF_ENGLISH: True})
+    await hass.async_block_till_done()
+    details = hass.states.get(KYIV_SENSOR).attributes["details"][0]
+    assert details["status"] == "Arrived at the branch"

@@ -40,10 +40,14 @@
   "options": {
     "step": {
       "init": {
-        "title": "Branches",
+        "title": "Options",
         "description": "Pick the branches to have sensors for; pick none for all of them. A sensor of a branch you remove stays, unavailable.",
         "data": {
-          "branches": "Branches"
+          "branches": "Branches",
+          "english": "Show in English"
+        },
+        "data_description": {
+          "english": "Statuses in English by Ukrposhta's status group, which is less detailed than its own Ukrainian names, and the places parcels come from in Latin letters. Changes the values of existing attributes."
         }
       }
     },

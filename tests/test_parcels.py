@@ -51,14 +51,16 @@ def test_details() -> None:
     parcel = parse_parcel(READY)
     assert parcel is not None
     assert parcel.updated == datetime(2026, 1, 3, 8, 30, tzinfo=UTC)
-    assert parcel.details == {
+    assert parcel.details() == {
         "number": "AA000000002UA",
         "status": "Надходження до ВПЗ",
         "status_code": "21700",
         "category": "arrivedToOffice",
         "updated": "2026-01-03T08:30:00+00:00",
         "created": "2025-12-20T09:00:00+00:00",
+        "expected": "2026-01-01T00:00:00+00:00",
         "sender": "Shop",
+        "recipient": "x",
         "from": "Shenzhen, Китай",
         "to": "Kyiv 01001",
         "postcode": "01001",
@@ -81,12 +83,13 @@ def test_details_missing_fields() -> None:
     )
     parcel = parse_parcel(item)
     assert parcel is not None
-    details = parcel.details
+    details = parcel.details()
     assert details["updated"] is None
     assert details["created"] is None
     assert details["sender"] is None
     assert details["from"] == "Китай"
-    assert details["to"] is None
+    # No branch yet: the city and postcode
+    assert details["to"] == "x 01001"
     assert details["postcode"] is None
     assert details["declared_value"] is None
     assert details["to_pay"] is None
@@ -192,3 +195,41 @@ def test_junk_skipped() -> None:
 )
 def test_branch_title(name: str, postcode: str | None, title: str) -> None:
     assert Branch("1", postcode, name, None).title == title
+
+
+def test_details_in_english() -> None:
+    """By status group; a group without English keeps Ukrposhta's name."""
+    details = parse_parcel(READY).details(english=True)
+    assert details["status"] == "Arrived at the branch"
+    assert details["from"] == "Shenzhen, Kytai"
+    unknown = parse_parcel(shipment(category="somethingNew")).details(english=True)
+    assert unknown["status"] == "Надходження до ВПЗ"
+
+
+def test_to_send() -> None:
+    """A draft made in the account, as Ukrposhta lists it."""
+    item = shipment(owner="sender", category="created", no_branch=True)
+    item["isDraft"] = True
+    data = item["shipment_data"]
+    data["exec_status"] = {"id": None, "code": None, "name": "Створене"}
+    data.update(
+        planDateDelivery="2026-12-21 12:10:00",
+        recipientCityName="Київ",
+        recipientName="Shevchenko Taras -",
+    )
+    parcel = parse_parcel(item)
+    assert parcel.to_send
+    assert parcel.recipient == "Shevchenko Taras"  # "-" = no patronymic
+    assert not parcel.in_transit
+    details = parcel.details()
+    assert details["status_code"] == ""
+    assert details["to"] == "Kyiv 01001"
+    assert details["expected"] == "2026-12-21T12:10:00+00:00"
+
+
+def test_restores_older_snapshot() -> None:
+    data = parse_parcel(READY).as_dict()
+    for key in ("expected", "recipient", "destination"):
+        del data[key]
+    data["gone"] = 1
+    assert Parcel.from_dict(data).ready
