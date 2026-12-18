@@ -212,9 +212,14 @@ def test_to_send() -> None:
     item["isDraft"] = True
     data = item["shipment_data"]
     data["exec_status"] = {"id": None, "code": None, "name": "Створене"}
-    data.update(planDateDelivery="2026-12-21 12:10:00", recipientCityName="Київ")
+    data.update(
+        planDateDelivery="2026-12-21 12:10:00",
+        recipientCityName="Київ",
+        recipientName="Shevchenko Taras -",
+    )
     parcel = parse_parcel(item)
     assert parcel.to_send
+    assert parcel.recipient == "Shevchenko Taras"  # "-" = no patronymic
     assert not parcel.in_transit
     details = parcel.details()
     assert details["status_code"] == ""

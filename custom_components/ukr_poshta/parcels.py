@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, fields
 from datetime import UTC, datetime
+import re
 from typing import Any
 
 from translitua import UkrainianKMU, translit
@@ -157,6 +158,11 @@ def _str(value: Any) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
+def _name(value: Any) -> str:
+    # Ukrposhta writes "-" for a missing patronymic
+    return re.sub(r"(\s+-)+$", "", _str(value))
+
+
 def _oid(value: Any) -> str:
     return _str(value.get("$oid")) if isinstance(value, dict) else ""
 
@@ -240,13 +246,13 @@ def parse_parcel(item: Any) -> Parcel | None:
         branch=_branch(data),
         updated=_date(data.get("changeDate")),
         created=_date(data.get("createDate")),
-        sender=_str(data.get("senderName")) or None,
+        sender=_name(data.get("senderName")) or None,
         origin=origin or None,
         kind=_str(data.get("typeName")) or None,
         declared_value=_amount(data.get("declaredPrice")),
         to_pay=_amount(data.get("paySumTotalRecipient")),
         expected=_date(data.get("planDateDelivery")),
-        recipient=_str(data.get("recipientName")) or None,
+        recipient=_name(data.get("recipientName")) or None,
         destination=translit(destination, UkrainianKMU) if destination else None,
     )
 
