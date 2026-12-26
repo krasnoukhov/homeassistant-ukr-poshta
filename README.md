@@ -35,15 +35,16 @@ and the ones still on their way.
   up, at 0 until the next one arrives.
 - **Configure** picks the branches to have sensors for (none picks all of them), and
   **Show in English**. Ukrposhta speaks only Ukrainian, so the English status is by its
-  status group (created, on the way, arrived at the branch, received), less detailed
-  than its own names; a group without English keeps the Ukrainian name. Where parcels
+  status group (created, on the way, arrived at the branch or parcel locker, received), less
+  detailed than its own names; a group without English keeps the Ukrainian name. Where parcels
   come from is in Latin letters. It starts on for a new entry when Home Assistant isn't
   set to Ukrainian.
 - While Ukrposhta doesn't answer, sensors keep the last known parcels for up to a day,
   also across a Home Assistant restart.
 
-A branch's sensor counts only incoming parcels that have arrived there (status `21700`,
-"Надходження до ВПЗ"). Sent ones, deliveries to the door and picked-up ones don't count.
+A branch's sensor counts only incoming parcels that have arrived there: status `21700`,
+"Надходження до ВПЗ", or `21761`, "Надходження до поштомату", for a parcel locker, which
+gets a sensor of its own. Sent ones, deliveries to the door and picked-up ones don't count.
 
 Ukrposhta gives dates without a time zone. They match its UTC timestamps, so they're read
 as UTC.
@@ -56,7 +57,7 @@ automation:
         event_type: ukr_poshta_parcel_status
         event_data:
           direction: incoming
-          status_code: "21700"
+          status_code: "21700" # "21761" for a parcel locker
     actions:
       - action: notify.notify
         data:

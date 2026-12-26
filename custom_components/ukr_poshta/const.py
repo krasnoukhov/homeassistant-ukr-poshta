@@ -15,9 +15,10 @@ EXPIRY_WARNING = timedelta(days=14)
 
 LOGIN_URL = "https://my.ukrposhta.ua/login"
 
-# exec_status.code of a parcel waiting at the branch ("Надходження до ВПЗ").
+# exec_status.code of a parcel waiting to be picked up: at a branch ("Надходження
+# до ВПЗ") and in a locker ("Надходження до поштомату").
 # Add codes only from live responses, not by their names.
-READY_CODES = frozenset({"21700"})
+READY_CODES = frozenset({"21700", "21761"})
 # deliveryType "1" is "До відділення"; a ready parcel came with none at all
 BRANCH_DELIVERY_TYPES = frozenset({"", "1"})
 # status.category of a parcel on its way (another is "arrivedToOffice")
@@ -29,6 +30,7 @@ CATEGORY_ENGLISH = {
     CREATED_CATEGORY: "Created",
     IN_TRANSIT_CATEGORY: "On the way",
     "arrivedToOffice": "Arrived at the branch",
+    "arrivedToParcelLocker": "Arrived at the parcel locker",
     "shipped": "Received",
 }
 
