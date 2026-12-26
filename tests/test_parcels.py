@@ -203,6 +203,8 @@ def test_details_in_english() -> None:
     details = parse_parcel(READY).details(english=True)
     assert details["status"] == "Arrived at the branch"
     assert details["from"] == "Shenzhen, Kytai"
+    locker = parse_parcel(shipment(category="arrivedToParcelLocker"))
+    assert locker.details(english=True)["status"] == "Arrived at the parcel locker"
     unknown = parse_parcel(shipment(category="somethingNew")).details(english=True)
     assert unknown["status"] == "Надходження до ВПЗ"
 

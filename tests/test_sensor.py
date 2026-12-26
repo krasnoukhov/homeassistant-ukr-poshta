@@ -32,8 +32,10 @@ from . import (
     IN_TRANSIT,
     IN_TRANSIT_SENSOR,
     KYIV_1,
+    KYIV_LOCKER,
     KYIV_SENSOR,
     LAST_UPDATE_SENSOR,
+    LOCKER_SENSOR,
     ODESA_5,
     ODESA_SENSOR,
     READY,
@@ -84,6 +86,25 @@ async def test_ready_parcels_per_branch(hass: HomeAssistant, api: FakeApi) -> No
         LAST_UPDATE_SENSOR,
         TO_SEND_SENSOR,
     ]
+
+
+async def test_ready_in_a_locker(
+    hass: HomeAssistant, api: FakeApi, freezer: FrozenDateTimeFactory
+) -> None:
+    """A locker has its own status; the live parcel had no deliveryType."""
+    parcel = {"branch": KYIV_LOCKER, "delivery_type": None}
+    api.items = [shipment(IN_TRANSIT, **parcel)]
+    await setup_entry(hass)
+    assert hass.states.get(LOCKER_SENSOR) is None
+
+    api.items = [
+        shipment(IN_TRANSIT, code="21761", category="arrivedToParcelLocker", **parcel)
+    ]
+    await _poll(hass, freezer)
+    state = hass.states.get(LOCKER_SENSOR)
+    assert state.state == "1"
+    assert state.attributes["postcode"] == "01301"
+    assert hass.states.get(IN_TRANSIT_SENSOR).state == "0"
 
 
 async def test_in_transit_branch_gets_no_sensor(

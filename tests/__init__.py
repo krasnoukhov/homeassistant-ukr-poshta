@@ -33,9 +33,17 @@ IN_TRANSIT, READY = SHIPMENTS
 
 KYIV_1 = {"ext_id": "1001", "name_short": "Київ 1", "postcode": "01001"}
 ODESA_5 = {"ext_id": "5005", "name_short": "Одеса 5", "postcode": "65005"}
+KYIV_LOCKER = {
+    "ext_id": "1444000",
+    "name_short": "П-т Епіцентр (1234) Київ 01301",
+    "postcode": "01301",
+}
 
 KYIV_SENSOR = "sensor.ukr_poshta_dmytro_delivered_parcels_in_kyiv_01001"
 ODESA_SENSOR = "sensor.ukr_poshta_dmytro_delivered_parcels_in_odesa_65005"
+LOCKER_SENSOR = (
+    "sensor.ukr_poshta_dmytro_delivered_parcels_in_p_t_epitsentr_1234_kyiv_01301"
+)
 IN_TRANSIT_SENSOR = "sensor.ukr_poshta_dmytro_incoming_parcels_in_transit"
 LAST_UPDATE_SENSOR = "sensor.ukr_poshta_dmytro_last_update"
 TO_SEND_SENSOR = "sensor.ukr_poshta_dmytro_parcels_to_send"
