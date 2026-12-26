@@ -41,7 +41,9 @@ from . import (
     READY,
     TO_SEND_SENSOR,
     TOKEN,
+    locker_message,
     make_token,
+    notification,
     setup_entry,
     shipment,
 )
@@ -105,6 +107,36 @@ async def test_ready_in_a_locker(
     assert state.state == "1"
     assert state.attributes["postcode"] == "01301"
     assert hass.states.get(IN_TRANSIT_SENSOR).state == "0"
+
+
+async def test_pickup_code(
+    hass: HomeAssistant, api: FakeApi, freezer: FrozenDateTimeFactory
+) -> None:
+    """Notifications are asked for only while a parcel waits, and may fail."""
+    api.items = [IN_TRANSIT]
+    await setup_entry(hass)
+    assert api.notification_requests == []
+
+    api.items = [shipment(barcode="AA1", code="21761", branch=KYIV_LOCKER)]
+    await _poll(hass, freezer)
+    [details] = hass.states.get(LOCKER_SENSOR).attributes["details"]
+    assert details["pickup_code"] is None
+
+    api.notifications = [
+        notification("AA1", locker_message("AA1", "01301", "01.01.2027", "123456"))
+    ]
+    await _poll(hass, freezer)
+    [details] = hass.states.get(LOCKER_SENSOR).attributes["details"]
+    assert details["pickup_code"] == "123456"
+    assert details["returns_on"] == "2027-01-01T00:00:00+02:00"
+
+    for status, body in ((500, []), (401, []), (200, {"error": "x"})):
+        api.notifications_status, api.notifications = status, body
+        await _poll(hass, freezer)
+        state = hass.states.get(LOCKER_SENSOR)
+        assert state.state == "1"
+        assert state.attributes["details"][0]["pickup_code"] == "123456"
+    assert len(api.notification_requests) == 5
 
 
 async def test_in_transit_branch_gets_no_sensor(

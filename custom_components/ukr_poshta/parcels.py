@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 from datetime import UTC, datetime
 import re
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from translitua import UkrainianKMU, translit
 
@@ -19,6 +20,15 @@ from .const import (
 )
 
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
+
+# Only the app's notifications have these: "Отримайте RC…EE у поштоматі 76311, ….
+# Зберігання до 01.01.2027. Код 123456", "… Дата повернення 12.01.2027. …"
+PICKUP_CODE = re.compile(r"\bкод\s*:?\s*(\d{4,8})\b", re.IGNORECASE)
+RETURNS_ON = re.compile(
+    r"\b(?:зберігання до|дата повернення)\s*:?\s*(\d{2}\.\d{2}\.\d{4})\b",
+    re.IGNORECASE,
+)
+TZ = ZoneInfo("Europe/Kyiv")
 
 
 @dataclass(frozen=True)
@@ -74,6 +84,9 @@ class Parcel:
     destination: str | None = None
     # Where Ukrposhta lets it be redirected now: branch, locker, address
     redirect_to: tuple[str, ...] = ()
+    # From notifications, while ready: the locker's code and the last day of storage
+    pickup_code: str | None = None
+    returns_on: datetime | None = None
 
     @property
     def key(self) -> str:
@@ -124,6 +137,8 @@ class Parcel:
             "declared_value": self.declared_value,
             "to_pay": self.to_pay,
             "redirect_to": list(self.redirect_to),
+            "pickup_code": self.pickup_code,
+            "returns_on": _iso(self.returns_on),
         }
 
     def as_dict(self) -> dict[str, Any]:
@@ -148,7 +163,7 @@ class Parcel:
         )
 
 
-DATES = ("updated", "created", "expected")
+DATES = ("updated", "created", "expected", "returns_on")
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -179,6 +194,14 @@ def _date(value: Any) -> datetime | None:
     """
     try:
         return datetime.strptime(_str(value), DATE_FORMAT).replace(tzinfo=UTC)
+    except ValueError:
+        return None
+
+
+def _day(value: str) -> datetime | None:
+    """A dd.mm.yyyy day in Ukraine."""
+    try:
+        return datetime.strptime(value, "%d.%m.%Y").replace(tzinfo=TZ)
     except ValueError:
         return None
 
@@ -289,6 +312,46 @@ def parse_parcels(items: list[Any]) -> list[Parcel]:
         if parcel is not None:
             parcels.setdefault(parcel.key, parcel)
     return list(parcels.values())
+
+
+def _pickup(parcel: Parcel, notifications: list[Any]) -> dict[str, Any]:
+    """pickup_code and returns_on from the latest notifications that have them.
+
+    Only from those naming the parcel's branch: after a redirect, the previous
+    locker's code is no good.
+    """
+    result: dict[str, Any] = {}
+    for item in notifications:
+        content = item.get("content") if isinstance(item, dict) else None
+        data = content.get("data") if isinstance(content, dict) else None
+        if not isinstance(data, dict) or _str(data.get("shki")) != parcel.number:
+            continue
+        text = _str(content.get("message"))
+        if not parcel.branch or (parcel.branch.number or "") not in text:
+            continue
+        if match := PICKUP_CODE.search(text):
+            result.setdefault("pickup_code", match[1])
+        if (match := RETURNS_ON.search(text)) and (day := _day(match[1])):
+            result.setdefault("returns_on", day)
+    return result
+
+
+def add_pickup(
+    parcels: list[Parcel], notifications: list[Any], last: list[Parcel]
+) -> list[Parcel]:
+    """Ready parcels with their code and storage; what's missing stays as it was."""
+    before = {parcel.key: parcel for parcel in last if parcel.ready}
+    result = []
+    for parcel in parcels:
+        if parcel.ready:
+            known = before.get(parcel.key)
+            if known and known.branch == parcel.branch:
+                parcel = replace(
+                    parcel, pickup_code=known.pickup_code, returns_on=known.returns_on
+                )
+            parcel = replace(parcel, **_pickup(parcel, notifications))
+        result.append(parcel)
+    return result
 
 
 def ready_by_branch(parcels: list[Parcel]) -> dict[str, list[Parcel]]:

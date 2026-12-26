@@ -113,6 +113,23 @@ def shipment(
     return item
 
 
+def notification(number: str, message: str) -> dict[str, Any]:
+    """One of the app's notifications, without the fields nothing reads."""
+    return {
+        "content": {"title": "x", "message": message, "data": {"shki": number}},
+        "readStatus": False,
+        "type": "parcelInfo",
+    }
+
+
+def locker_message(number: str, postcode: str, until: str, code: str) -> str:
+    """As Ukrposhta writes it, its double space too."""
+    return (
+        f"Отримайте {number} у поштоматі  {postcode}, Київ, вул. Хрещатик, 1, ЖК. "
+        f"Зберігання до {until}. Код {code}"
+    )
+
+
 def add_entry(
     hass: HomeAssistant,
     token: str = TOKEN,

@@ -25,6 +25,8 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "UP", "B", "SIM", "ASYNC", "RUF"]
 ignore = ["E501"]
+# One-letter Ukrainian words
+allowed-confusables = ["о", "у"]
 
 [tool.ruff.lint.isort]
 force-sort-within-sections = true

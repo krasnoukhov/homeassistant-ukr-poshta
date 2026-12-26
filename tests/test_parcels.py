@@ -10,13 +10,23 @@ import pytest
 from custom_components.ukr_poshta.parcels import (
     Branch,
     Parcel,
+    add_pickup,
     incoming_branches,
     parse_parcel,
     parse_parcels,
     ready_by_branch,
 )
 
-from . import IN_TRANSIT, ODESA_5, READY, SHIPMENTS, shipment
+from . import (
+    IN_TRANSIT,
+    KYIV_LOCKER,
+    ODESA_5,
+    READY,
+    SHIPMENTS,
+    locker_message,
+    notification,
+    shipment,
+)
 
 
 def test_fixture_maps() -> None:
@@ -68,6 +78,8 @@ def test_details() -> None:
         "declared_value": 250.5,
         "to_pay": 0.0,
         "redirect_to": ["branch", "locker"],
+        "pickup_code": None,
+        "returns_on": None,
     }
 
 
@@ -268,3 +280,53 @@ def test_redirect_to_missing(checks: object) -> None:
     item = shipment(IN_TRANSIT)
     item["shipmentManagmentTest"] = checks
     assert parse_parcel(item).redirect_to == ()
+
+
+LOCKER = shipment(barcode="AA1", code="21761", branch=KYIV_LOCKER)
+
+
+def _with_pickup(items: list, notifications: list, last: list | None = None) -> list:
+    return add_pickup(parse_parcels(items), notifications, last or [])
+
+
+def test_pickup_code() -> None:
+    """The latest notification naming the parcel and its locker counts."""
+    notifications = [
+        None,
+        {"content": {"message": "Код 111111", "data": None}},
+        notification("AA1", "Відправлення AA1 переадресовано до відділення 01301"),
+        notification("AA2", locker_message("AA2", "01301", "02.01.2027", "222222")),
+        notification("AA1", locker_message("AA1", "01301", "01.01.2027", "123456")),
+        notification("AA1", locker_message("AA1", "01301", "31.12.2026", "333333")),
+    ]
+    [parcel] = _with_pickup([LOCKER], notifications)
+    details = parcel.details()
+    assert details["pickup_code"] == "123456"
+    assert details["returns_on"] == "2027-01-01T00:00:00+02:00"
+    stored = json.loads(json.dumps(parcel.as_dict()))
+    assert Parcel.from_dict(stored) == parcel
+
+    # Kept while the notification is missing, not once it's picked up
+    [kept] = _with_pickup([LOCKER], [], [parcel])
+    assert kept.pickup_code == "123456" and kept.returns_on == parcel.returns_on
+    picked_up = shipment(LOCKER, code="41000")
+    [gone] = _with_pickup([picked_up], notifications, [parcel])
+    assert gone.pickup_code is None and gone.returns_on is None
+
+
+def test_pickup_code_of_another_locker() -> None:
+    """A redirected parcel doesn't show the previous locker's code."""
+    old = notification("AA1", locker_message("AA1", "01301", "01.01.2027", "123456"))
+    [before] = _with_pickup([LOCKER], [old])
+    [parcel] = _with_pickup([shipment(LOCKER, branch=ODESA_5)], [old], [before])
+    assert parcel.pickup_code is None and parcel.returns_on is None
+
+
+def test_return_date_at_a_branch() -> None:
+    message = (
+        "Відправлення AA1 —з 13.12.2026 у відділенні 01001, Київ, вул. Хрещатик, 1. "
+        "Дата повернення 12.01.2027. Отримайте поза чергою"
+    )
+    [parcel] = _with_pickup([shipment(barcode="AA1")], [notification("AA1", message)])
+    assert parcel.pickup_code is None
+    assert parcel.details()["returns_on"] == "2027-01-12T00:00:00+02:00"
