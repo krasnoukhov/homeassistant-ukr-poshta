@@ -11,7 +11,7 @@ from pytest_homeassistant.test_util.aiohttp import (
 )
 from yarl import URL
 
-from custom_components.ukr_poshta.api import API_URL
+from custom_components.ukr_poshta.api import API_URL, NOTIFICATIONS_URL
 
 from . import SHIPMENTS
 
@@ -24,6 +24,9 @@ class FakeApi:
         self.status = 200
         self.exc: BaseException | None = None
         self.requests: list[URL] = []
+        self.notifications: Any = []
+        self.notifications_status = 200
+        self.notification_requests: list[URL] = []
 
     async def respond(self, method: str, url: URL, data: Any):
         self.requests.append(url)
@@ -41,10 +44,17 @@ class FakeApi:
             method, url, json=self.items[skip : skip + limit]
         )
 
+    async def notify(self, method: str, url: URL, data: Any):
+        self.notification_requests.append(url)
+        return AiohttpClientMockResponse(
+            method, url, status=self.notifications_status, json=self.notifications
+        )
+
 
 @pytest.fixture
 def api(aioclient_mock: AiohttpClientMocker) -> FakeApi:
     """Answer HA's shared session (aioclient_mock replaces it) with a FakeApi."""
     fake = FakeApi()
     aioclient_mock.get(API_URL, side_effect=fake.respond)
+    aioclient_mock.get(NOTIFICATIONS_URL, side_effect=fake.notify)
     return fake

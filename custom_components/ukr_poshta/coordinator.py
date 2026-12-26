@@ -26,7 +26,14 @@ from .const import (
     STALE_AFTER,
     UPDATE_INTERVAL,
 )
-from .parcels import Branch, Parcel, incoming_branches, parse_parcels, ready_by_branch
+from .parcels import (
+    Branch,
+    Parcel,
+    add_pickup,
+    incoming_branches,
+    parse_parcels,
+    ready_by_branch,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -187,11 +194,26 @@ class UkrposhtaCoordinator(DataUpdateCoordinator[list[Parcel]]):
 
         ir.async_delete_issue(self.hass, DOMAIN, issue_id(self.config_entry))
         self.last_success = dt_util.utcnow()
-        parcels = parse_parcels(items)
+        parcels = await self._async_add_pickup(parse_parcels(items))
         self.known_branches = {**self.known_branches, **incoming_branches(parcels)}
         self._fire_status_events(parcels)
         self._save(parcels)
         return parcels
+
+    async def _async_add_pickup(self, parcels: list[Parcel]) -> list[Parcel]:
+        """Locker codes and storage dates; only asked for while a parcel waits.
+
+        Only the shipments are essential: if this fails, parcels keep what the
+        last answer had.
+        """
+        if not any(parcel.ready for parcel in parcels):
+            return parcels
+        notifications = []
+        try:
+            notifications = await self.client.async_get_notifications()
+        except UkrposhtaError as err:
+            _LOGGER.debug("No notifications: %s: %s", type(err).__name__, err)
+        return add_pickup(parcels, notifications, self.data or [])
 
     @callback
     def _async_refresh_finished(self) -> None:

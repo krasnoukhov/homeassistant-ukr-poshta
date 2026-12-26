@@ -20,8 +20,11 @@ from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.util import dt as dt_util
 
 API_URL = "https://my.ukrposhta.ua/ok/25/201/v1/shipments/get-shipment"
+NOTIFICATIONS_URL = "https://my.ukrposhta.ua/ok/25/201/v1/notifications"
 PAGE_SIZE = 20
 MAX_PAGES = 25
+# Newest first; about a month's worth
+NOTIFICATIONS_LIMIT = 50
 TIMEOUT = aiohttp.ClientTimeout(total=30)
 # Akamai answers 403 to a User-Agent naming aiohttp or Python, HA's default too
 USER_AGENT = f"HomeAssistant/{HA_VERSION} homeassistant-ukr-poshta"
@@ -142,13 +145,30 @@ class UkrposhtaClient:
         self.last_count = len(items)
         return items
 
+    async def async_get_notifications(self) -> list[Any]:
+        """The app's latest notifications; reading them doesn't mark them read."""
+        data = await self._async_get(
+            NOTIFICATIONS_URL, {"skip": 0, "limit": NOTIFICATIONS_LIMIT}
+        )
+        if not isinstance(data, list):
+            raise ApiError(200, "unexpected response")
+        return data
+
     async def _async_get_page(self, skip: int) -> list[dict[str, Any]]:
+        data = await self._async_get(
+            API_URL, {"skip": skip, "limit": PAGE_SIZE, "clientId": self._client_id}
+        )
+        if not isinstance(data, list) or (data and not _looks_like_shipment(data[0])):
+            raise ApiError(200, "unexpected response")
+        return data
+
+    async def _async_get(self, url: str, params: dict[str, Any]) -> Any:
         if self.token.expired:
             raise TokenExpired
         try:
             async with self._session.get(
-                API_URL,
-                params={"skip": skip, "limit": PAGE_SIZE, "clientId": self._client_id},
+                url,
+                params=params,
                 headers={
                     hdrs.AUTHORIZATION: f"Bearer {self.token.value}",
                     hdrs.ACCEPT: "application/json",
@@ -163,12 +183,8 @@ class UkrposhtaClient:
                 if response.status != 200:
                     raise ApiError(response.status)
                 try:
-                    data = await response.json(content_type=None)
+                    return await response.json(content_type=None)
                 except ValueError as err:
                     raise ApiError(response.status, "not JSON") from err
         except (aiohttp.ClientError, TimeoutError) as err:
             raise CannotConnect(type(err).__name__) from err
-
-        if not isinstance(data, list) or (data and not _looks_like_shipment(data[0])):
-            raise ApiError(200, "unexpected response")
-        return data
