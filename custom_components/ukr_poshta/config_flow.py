@@ -14,6 +14,7 @@ from homeassistant.config_entries import (
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlow,
+    OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_ACCESS_TOKEN, CONF_CLIENT_ID, CONF_NAME
 from homeassistant.core import HomeAssistant, callback
@@ -178,7 +179,7 @@ class UkrposhtaConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
-class UkrposhtaOptionsFlow(OptionsFlow):
+class UkrposhtaOptionsFlow(OptionsFlowWithReload):
     """Pick the branches to have sensors for, the language and locker codes."""
 
     async def async_step_init(

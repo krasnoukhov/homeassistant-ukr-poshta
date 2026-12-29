@@ -151,6 +151,15 @@ def add_entry(
     return entry
 
 
+async def set_options(
+    hass: HomeAssistant, entry: MockConfigEntry, options: dict[str, Any]
+) -> None:
+    """Save options as a user would."""
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(result["flow_id"], options)
+    await hass.async_block_till_done()
+
+
 async def setup_entry(hass: HomeAssistant, **kwargs: Any) -> MockConfigEntry:
     entry = add_entry(hass, **kwargs)
     await hass.config_entries.async_setup(entry.entry_id)
