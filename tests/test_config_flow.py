@@ -13,7 +13,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.ukr_poshta.const import CONF_BRANCHES, CONF_ENGLISH, DOMAIN
+from custom_components.ukr_poshta.const import (
+    CONF_BRANCHES,
+    CONF_ENGLISH,
+    CONF_PICKUP_CODE,
+    DOMAIN,
+)
 
 from . import (
     ACCOUNT_ID,
@@ -194,7 +199,11 @@ async def test_options(hass: HomeAssistant, api: FakeApi) -> None:
         result["flow_id"], {CONF_BRANCHES: ["5005"]}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_BRANCHES: ["5005"], CONF_ENGLISH: False}
+    assert entry.options == {
+        CONF_BRANCHES: ["5005"],
+        CONF_ENGLISH: False,
+        CONF_PICKUP_CODE: False,
+    }
 
 
 async def test_options_keep_unknown_pick(hass: HomeAssistant, api: FakeApi) -> None:

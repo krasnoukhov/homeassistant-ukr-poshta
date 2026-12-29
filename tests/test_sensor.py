@@ -8,7 +8,7 @@ import logging
 import aiohttp
 from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import async_capture_events, async_fire_time_changed
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, EntityCategory
@@ -20,7 +20,13 @@ from homeassistant.helpers import (
 )
 from homeassistant.util import dt as dt_util
 
-from custom_components.ukr_poshta.const import CONF_ENGLISH, DOMAIN, UPDATE_INTERVAL
+from custom_components.ukr_poshta.const import (
+    CONF_ENGLISH,
+    CONF_PICKUP_CODE,
+    DOMAIN,
+    EVENT_PARCEL_STATUS,
+    UPDATE_INTERVAL,
+)
 from custom_components.ukr_poshta.diagnostics import (
     async_get_config_entry_diagnostics,
 )
@@ -114,7 +120,7 @@ async def test_pickup_code(
 ) -> None:
     """Notifications are asked for only while a parcel waits, and may fail."""
     api.items = [IN_TRANSIT]
-    await setup_entry(hass)
+    await setup_entry(hass, options={CONF_PICKUP_CODE: True})
     assert api.notification_requests == []
 
     api.items = [shipment(barcode="AA1", code="21761", branch=KYIV_LOCKER)]
@@ -137,6 +143,29 @@ async def test_pickup_code(
         assert state.state == "1"
         assert state.attributes["details"][0]["pickup_code"] == "123456"
     assert len(api.notification_requests) == 5
+
+
+@pytest.mark.parametrize("shown", [False, True])
+async def test_pickup_code_only_where_asked(
+    hass: HomeAssistant, api: FakeApi, freezer: FrozenDateTimeFactory, shown: bool
+) -> None:
+    """Off by default; the event never has it, even if it's already known."""
+    events = async_capture_events(hass, EVENT_PARCEL_STATUS)
+    api.items = [IN_TRANSIT]
+    await setup_entry(hass, options={CONF_PICKUP_CODE: True} if shown else None)
+
+    api.items = [shipment(barcode="AA1", code="21761", branch=KYIV_LOCKER)]
+    api.notifications = [
+        notification("AA1", locker_message("AA1", "01301", "01.01.2027", "123456"))
+    ]
+    await _poll(hass, freezer)
+    [details] = hass.states.get(LOCKER_SENSOR).attributes["details"]
+    assert details["returns_on"] == "2027-01-01T00:00:00+02:00"
+    assert details.get("pickup_code") == ("123456" if shown else None)
+    assert ("pickup_code" in details) is shown
+    [event] = events
+    assert event.data["number"] == "AA1"
+    assert "pickup_code" not in event.data
 
 
 async def test_in_transit_branch_gets_no_sensor(

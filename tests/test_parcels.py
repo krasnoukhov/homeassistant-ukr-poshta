@@ -78,7 +78,6 @@ def test_details() -> None:
         "declared_value": 250.5,
         "to_pay": 0.0,
         "redirect_to": ["branch", "locker"],
-        "pickup_code": None,
         "returns_on": None,
     }
 
@@ -300,9 +299,10 @@ def test_pickup_code() -> None:
         notification("AA1", locker_message("AA1", "01301", "31.12.2026", "333333")),
     ]
     [parcel] = _with_pickup([LOCKER], notifications)
-    details = parcel.details()
+    details = parcel.details(pickup_code=True)
     assert details["pickup_code"] == "123456"
     assert details["returns_on"] == "2027-01-01T00:00:00+02:00"
+    assert "123456" not in str(parcel.details())
     stored = json.loads(json.dumps(parcel.as_dict()))
     assert Parcel.from_dict(stored) == parcel
 

@@ -23,17 +23,19 @@ and the ones still on their way.
   while there's no branch yet), its type, declared value and what's left to pay, and
   `redirect_to`: where Ukrposhta lets you redirect it right now (`branch`, `locker`,
   `address`; empty when it doesn't), as its app checks. Redirecting itself is done in the
-  app, and it's paid. While a parcel waits, it also has `pickup_code`, a parcel locker's
-  code, and `returns_on`, the day its storage ends. Both come from the app's
-  notifications, a few minutes after the parcel. `details` isn't kept in history. The two
-  sensors above also have `next_expected`, the earliest expected delivery. Ukrposhta has
-  no contents description in what it lists.
+  app, and it's paid. While a parcel waits, it also has `returns_on`, the day its storage
+  ends, from the app's notifications a few minutes after the parcel. `details` isn't kept
+  in history. The two sensors above also have `next_expected`, the earliest expected
+  delivery. Ukrposhta has no contents description in what it lists.
+- **Show parcel locker codes** in **Configure**, off by default, adds `pickup_code` to
+  `details`: the code that opens the locker, also from the notifications. Every user of
+  your Home Assistant can read it there, and so can anyone who sees a dashboard that shows
+  it. It's never in the event below, since events are kept in history.
 - `sensor.ukr_poshta_dmytro_last_update` tells when Ukrposhta last answered.
 - A `ukr_poshta_parcel_status` event fires when a parcel's status changes or a new one
   shows up. Its data is the parcel's `details`, plus `entry_id`, `direction`
-  (`incoming` or `sent`) and `previous_status_code`. `pickup_code` is usually still empty
-  in it. Statuses are remembered across restarts, so a restart neither repeats nor misses
-  an event.
+  (`incoming` or `sent`) and `previous_status_code`. Statuses are remembered across
+  restarts, so a restart neither repeats nor misses an event.
 - A branch's sensor appears with its first parcel and stays after you pick everything
   up, at 0 until the next one arrives.
 - **Configure** picks the branches to have sensors for (none picks all of them), and
@@ -75,6 +77,11 @@ repository (type **Integration**), install **Ukrposhta** and restart Home Assist
 The domain is `ukr_poshta`, so it can sit next to
 [ha-ukrposhta](https://github.com/ha-parcel-integrations/ha-ukrposhta), which tracks
 parcels by number under `ukrposhta`.
+
+### Upgrading from 0.6
+
+`pickup_code` is no longer in `details` unless you turn on **Show parcel locker codes** in
+**Configure**, and no longer in the `ukr_poshta_parcel_status` event at all.
 
 ### Upgrading from 0.2
 

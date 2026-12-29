@@ -39,7 +39,13 @@ from .api import (
     clean,
     decode_token,
 )
-from .const import CONF_BRANCHES, CONF_ENGLISH, DOMAIN, LOGIN_URL
+from .const import (
+    CONF_BRANCHES,
+    CONF_ENGLISH,
+    CONF_PICKUP_CODE,
+    DOMAIN,
+    LOGIN_URL,
+)
 from .coordinator import issue_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -173,7 +179,7 @@ class UkrposhtaConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class UkrposhtaOptionsFlow(OptionsFlow):
-    """Pick the branches to have sensors for, and the language."""
+    """Pick the branches to have sensors for, the language and locker codes."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -183,6 +189,7 @@ class UkrposhtaOptionsFlow(OptionsFlow):
                 data={
                     CONF_BRANCHES: user_input.get(CONF_BRANCHES, []),
                     CONF_ENGLISH: user_input.get(CONF_ENGLISH, False),
+                    CONF_PICKUP_CODE: user_input.get(CONF_PICKUP_CODE, False),
                 }
             )
 
@@ -219,6 +226,10 @@ class UkrposhtaOptionsFlow(OptionsFlow):
                     ),
                     vol.Optional(
                         CONF_ENGLISH, default=entry.options.get(CONF_ENGLISH, False)
+                    ): bool,
+                    vol.Optional(
+                        CONF_PICKUP_CODE,
+                        default=entry.options.get(CONF_PICKUP_CODE, False),
                     ): bool,
                 }
             ),

@@ -134,6 +134,7 @@ def add_entry(
     hass: HomeAssistant,
     token: str = TOKEN,
     branches: list[str] | None = None,
+    options: dict[str, Any] | None = None,
 ) -> MockConfigEntry:
     """Add a Dmytro entry, tracking the given branches or all of them."""
     entry = MockConfigEntry(
@@ -141,7 +142,10 @@ def add_entry(
         title="Dmytro",
         unique_id=ACCOUNT_ID,
         data={CONF_ACCESS_TOKEN: token, CONF_CLIENT_ID: CLIENT_ID},
-        options={} if branches is None else {CONF_BRANCHES: branches},
+        options={
+            **({} if branches is None else {CONF_BRANCHES: branches}),
+            **(options or {}),
+        },
     )
     entry.add_to_hass(hass)
     return entry

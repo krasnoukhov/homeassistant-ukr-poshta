@@ -122,9 +122,12 @@ class ParcelsSensor(UkrposhtaSensor):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         english = self.coordinator.english
+        pickup_code = self.coordinator.show_pickup_code
         return {
             "parcels": [parcel.number for parcel in self._parcels],
-            "details": [parcel.details(english) for parcel in self._parcels],
+            "details": [
+                parcel.details(english, pickup_code) for parcel in self._parcels
+            ],
         }
 
 

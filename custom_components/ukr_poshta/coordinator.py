@@ -19,6 +19,7 @@ from .api import AuthFailed, UkrposhtaClient, UkrposhtaError
 from .const import (
     CONF_BRANCHES,
     CONF_ENGLISH,
+    CONF_PICKUP_CODE,
     DOMAIN,
     EVENT_PARCEL_STATUS,
     EXPIRY_WARNING,
@@ -109,6 +110,10 @@ class UkrposhtaCoordinator(DataUpdateCoordinator[list[Parcel]]):
     @property
     def english(self) -> bool:
         return bool(self.config_entry.options.get(CONF_ENGLISH, False))
+
+    @property
+    def show_pickup_code(self) -> bool:
+        return bool(self.config_entry.options.get(CONF_PICKUP_CODE, False))
 
     @property
     def to_send(self) -> list[Parcel]:
@@ -242,6 +247,7 @@ class UkrposhtaCoordinator(DataUpdateCoordinator[list[Parcel]]):
                     if parcel.owner_role == "recipient"
                     else "sent",
                     "previous_status_code": before,
+                    # Never with pickup_code: the recorder keeps events
                     **parcel.details(self.english),
                 },
             )
