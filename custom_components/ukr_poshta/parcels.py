@@ -113,8 +113,13 @@ class Parcel:
         """Made in the account, not handed over yet."""
         return self.owner_role == "sender" and self.category == CREATED_CATEGORY
 
-    def details(self, english: bool = False) -> dict[str, Any]:
-        """What the sensors' details attribute and the status event show."""
+    def details(
+        self, english: bool = False, pickup_code: bool = False
+    ) -> dict[str, Any]:
+        """What the sensors' details attribute and the status event show.
+
+        The code opens the locker, so only on request.
+        """
         branch = self.branch
         status, origin = self.status_name, self.origin
         if english:
@@ -137,8 +142,8 @@ class Parcel:
             "declared_value": self.declared_value,
             "to_pay": self.to_pay,
             "redirect_to": list(self.redirect_to),
-            "pickup_code": self.pickup_code,
             "returns_on": _iso(self.returns_on),
+            **({"pickup_code": self.pickup_code} if pickup_code else {}),
         }
 
     def as_dict(self) -> dict[str, Any]:

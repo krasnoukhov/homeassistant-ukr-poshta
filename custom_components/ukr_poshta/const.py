@@ -6,6 +6,7 @@ DOMAIN = "ukr_poshta"
 
 CONF_BRANCHES = "branches"
 CONF_ENGLISH = "english"
+CONF_PICKUP_CODE = "pickup_code"
 
 UPDATE_INTERVAL = timedelta(minutes=15)
 # Keep the last known parcels through outages up to this long
