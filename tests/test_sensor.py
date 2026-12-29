@@ -50,6 +50,7 @@ from . import (
     locker_message,
     make_token,
     notification,
+    set_options,
     setup_entry,
     shipment,
 )
@@ -213,8 +214,7 @@ async def test_in_transit(
         shipment(IN_TRANSIT, barcode="AA2", branch=ODESA_5),
         shipment(IN_TRANSIT, barcode="AA3", no_branch=True),
     ]
-    hass.config_entries.async_update_entry(entry, options={"branches": ["1001"]})
-    await hass.async_block_till_done()
+    await set_options(hass, entry, {"branches": ["1001"]})
     assert hass.states.get(IN_TRANSIT_SENSOR).attributes["parcels"] == ["AA1"]
 
 
@@ -385,7 +385,9 @@ async def test_branch_filter(
     entry = await setup_entry(hass)
     assert hass.states.get(KYIV_SENSOR).state == "1"
 
+    # A branch Ukrposhta no longer lists can't be picked in the form
     hass.config_entries.async_update_entry(entry, options={"branches": ["7777"]})
+    await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     api.items.append(shipment(barcode="AA4", branch=ODESA_5))
     await _poll(hass, freezer)
@@ -393,8 +395,7 @@ async def test_branch_filter(
     assert hass.states.get(KYIV_SENSOR).state == STATE_UNAVAILABLE
     assert hass.states.get(ODESA_SENSOR) is None
 
-    hass.config_entries.async_update_entry(entry, options={"branches": ["5005"]})
-    await hass.async_block_till_done()
+    await set_options(hass, entry, {"branches": ["5005"]})
     assert hass.states.get(ODESA_SENSOR).state == "1"
     assert hass.states.get(KYIV_SENSOR).state == STATE_UNAVAILABLE
 
@@ -469,7 +470,6 @@ async def test_to_send(hass: HomeAssistant, api: FakeApi) -> None:
 
 async def test_english(hass: HomeAssistant, api: FakeApi) -> None:
     entry = await setup_entry(hass)
-    hass.config_entries.async_update_entry(entry, options={CONF_ENGLISH: True})
-    await hass.async_block_till_done()
+    await set_options(hass, entry, {CONF_ENGLISH: True})
     details = hass.states.get(KYIV_SENSOR).attributes["details"][0]
     assert details["status"] == "Arrived at the branch"
