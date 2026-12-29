@@ -71,8 +71,10 @@ automation:
 
 ## Installation
 
-Add `https://github.com/krasnoukhov/homeassistant-ukr-poshta` to HACS as a custom
-repository (type **Integration**), install **Ukrposhta** and restart Home Assistant.
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=krasnoukhov&repository=homeassistant-ukr-poshta&category=Integration)
+
+Open the repository in HACS with the button above, or search HACS for **Ukrposhta** and pick
+`krasnoukhov/homeassistant-ukr-poshta`. Download it and restart Home Assistant.
 
 The domain is `ukr_poshta`, so it can sit next to
 [ha-ukrposhta](https://github.com/ha-parcel-integrations/ha-ukrposhta), which tracks
