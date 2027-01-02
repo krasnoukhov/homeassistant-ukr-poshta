@@ -39,6 +39,26 @@ KYIV_LOCKER = {
     "postcode": "01301",
 }
 
+# As get_postoffices lists them, the fields the redirect reads
+OFFICES: dict[str, dict[str, Any]] = {
+    "01301": {
+        "postcode": "01301",
+        "type": "П-т",
+        "name_short": "П-т Епіцентр (1234) Київ 01301",
+        "city_name": "Київ",
+        "address": "вул. Хрещатик, 1",
+        "mrz_nmbr": 1444000,
+    },
+    "65005": {
+        "postcode": "65005",
+        "type": "МВ",  # noqa: RUF001 - Ukrposhta's code for a city branch
+        "name_short": "Одеса 5",
+        "city_name": "Одеса",
+        "address": "вул. Дерибасівська, 5",
+        "mrz_nmbr": 5005,
+    },
+}
+
 KYIV_SENSOR = "sensor.ukr_poshta_dmytro_delivered_parcels_in_kyiv_01001"
 ODESA_SENSOR = "sensor.ukr_poshta_dmytro_delivered_parcels_in_odesa_65005"
 LOCKER_SENSOR = (

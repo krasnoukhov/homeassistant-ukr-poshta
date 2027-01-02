@@ -22,8 +22,8 @@ and the ones still on their way.
   the sender and recipient, where from, the branch it goes to (or the city and postcode
   while there's no branch yet), its type, declared value and what's left to pay, and
   `redirect_to`: where Ukrposhta lets you redirect it right now (`branch`, `locker`,
-  `address`; empty when it doesn't), as its app checks. Redirecting itself is done in the
-  app, and it's paid. While a parcel waits, it also has `returns_on`, the day its storage
+  `address`; empty when it doesn't), as its app checks. The `ukr_poshta.redirect_parcel`
+  action below redirects it. While a parcel waits, it also has `returns_on`, the day its storage
   ends, from the app's notifications a few minutes after the parcel. `details` isn't kept
   in history. The two sensors above also have `next_expected`, the earliest expected
   delivery. Ukrposhta has no contents description in what it lists.
@@ -68,6 +68,55 @@ automation:
         data:
           message: "{{ trigger.event.data.number }} from {{ trigger.event.data.sender }} is at {{ trigger.event.data.to }}"
 ```
+
+## Redirecting a parcel
+
+`ukr_poshta.redirect_parcel` sends an incoming parcel to another branch or parcel locker,
+given by its postcode, with the same request as the Ukrposhta app. It reads the parcels
+again first, so it goes by what Ukrposhta allows right now (`redirect_to`): a parcel locker
+needs `locker` there. A parcel can be redirected only once. Ukrposhta can charge for it;
+`to_pay` in `details` shows what's left to pay.
+
+Its response has `result`:
+
+- `redirected`: the parcel goes there now. `accepted`: Ukrposhta took the request, but its
+  list still shows the old branch. `already`: it went there before.
+- `not_allowed`, `locker_not_allowed`: Ukrposhta doesn't allow it now, so nothing was sent.
+- `refused`: Ukrposhta said no; `reason` is its own message, in Ukrainian.
+
+It also has `office` and `office_type` (`П-т` for a parcel locker), and `number` and
+`postcode`. Called without `response_variable`, anything but the first three results is an
+error. A postcode that isn't 5 digits or has no open office, a parcel that isn't in the
+account, and Ukrposhta not answering are errors either way. `config_entry_id` picks the
+account; without it, the one the parcel is in.
+
+```yaml
+automation:
+  - alias: Parcels for Київ 1 to the locker
+    triggers:
+      - trigger: state
+        entity_id: sensor.ukr_poshta_dmytro_incoming_parcels_in_transit
+    variables:
+      parcels: >-
+        {{ state_attr('sensor.ukr_poshta_dmytro_incoming_parcels_in_transit', 'details')
+           | selectattr('postcode', 'eq', '01001')
+           | selectattr('redirect_to', 'contains', 'locker') | list }}
+    actions:
+      - repeat:
+          for_each: "{{ parcels }}"
+          sequence:
+            - action: ukr_poshta.redirect_parcel
+              data:
+                number: "{{ repeat.item.number }}"
+                postcode: "01301"
+              response_variable: redirect
+            - action: notify.notify
+              data:
+                message: "{{ repeat.item.number }}: {{ redirect.result }} {{ redirect.reason or '' }}"
+```
+
+A redirected parcel no longer goes to 01001, so it drops out; a refused one is tried again
+on the sensor's next change, so keep the numbers tried somewhere if that matters.
 
 ## Installation
 

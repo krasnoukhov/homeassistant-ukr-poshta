@@ -1,0 +1,16 @@
+redirect_parcel:
+  fields:
+    number:
+      required: true
+      example: RC000000000UA
+      selector:
+        text:
+    postcode:
+      required: true
+      example: "01301"
+      selector:
+        text:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: ukr_poshta
