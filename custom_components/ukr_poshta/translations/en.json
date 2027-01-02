@@ -75,5 +75,57 @@
       "title": "Ukrposhta token for {name} ends on {date}",
       "description": "The Ukrposhta token of **{name}** ends on {date}, and then its parcels stop updating.\n\nSign in at [my.ukrposhta.ua]({login_url}) with your phone number and the SMS code. Then open **Settings → Devices & services → Ukrposhta**, choose **Reconfigure** in the ⋮ menu of **{name}** and paste the new `flutter.A_JWT` and `flutter.A_CLIENT_ID` from the browser's local storage. This warning goes away once the new token is in."
     }
+  },
+  "services": {
+    "redirect_parcel": {
+      "name": "Redirect parcel",
+      "description": "Sends an incoming parcel to another branch or parcel locker, the way the Ukrposhta app does, once Ukrposhta allows it (see `redirect_to` in `details`). A parcel can be redirected only once. Returns the result; without reading it, a refusal is an error.",
+      "fields": {
+        "number": {
+          "name": "Number",
+          "description": "The parcel's barcode, as in `details`."
+        },
+        "postcode": {
+          "name": "Postcode",
+          "description": "The postcode of the branch or parcel locker to send it to."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The account the parcel is in. Without it, the one that has it."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_postcode": {
+      "message": "{postcode} isn't a postcode: it has 5 digits."
+    },
+    "entry_not_found": {
+      "message": "No such Ukrposhta entry."
+    },
+    "entry_not_loaded": {
+      "message": "The Ukrposhta entry {name} isn't loaded."
+    },
+    "parcel_not_found": {
+      "message": "No incoming parcel {number} in Ukrposhta."
+    },
+    "no_office": {
+      "message": "Ukrposhta has no open branch or parcel locker with postcode {postcode}."
+    },
+    "not_allowed": {
+      "message": "Ukrposhta doesn't let {number} be redirected now."
+    },
+    "locker_not_allowed": {
+      "message": "Ukrposhta lets {number} go only to a branch now, not to parcel locker {postcode}."
+    },
+    "refused": {
+      "message": "Ukrposhta refused to redirect {number} to {postcode}: {reason}"
+    },
+    "auth_failed": {
+      "message": "Ukrposhta rejected the token."
+    },
+    "request_failed": {
+      "message": "Couldn't redirect: Ukrposhta didn't answer ({error})."
+    }
   }
 }
